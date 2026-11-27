@@ -102,6 +102,7 @@ export function decisionHelp(
     const count = decision.bookCount ?? 1;
     return openingBookHelp(san, count, decision.bookTotal ?? count);
   }
+  if (decision.styleExamples && decision.policyCandidates) return `The player’s fitted move model preferred ${san} among ${decision.policyCandidates} moves checked by R9. It learned move preferences from ${decision.styleExamples} decisions in the selected games.`;
   if (decision.policyCandidates) return `The player’s fitted move model preferred ${san} among ${decision.policyCandidates} moves checked by R9.`;
   if (decision.r9Proof && decision.r9Profile === "Personal") {
     return `R9 selected ${san} from the imported Twin's supported endgame table.`;
@@ -130,6 +131,10 @@ export function styleHelp(twin: OpponentTwinProfile): string {
   const base =
     STYLE_HELP[twin.style.styleLabel] ??
     `${twin.style.styleLabel}: the style measured from this player's games.`;
+  if (twin.movePolicy) {
+    const ending = twin.r9Style?.moves ? " Its endgame profile can choose between equally fast mates." : "";
+    return `${base} A separate profile learned from the games ranks R9’s middlegame candidates.${ending}`;
+  }
   const usage = twin.r9Style && twin.r9Style.moves > 0
     ? "R9 uses this imported endgame style only in supported exact-table positions; its local search handles other positions."
     : "This describes the imported games; R9 uses local search outside the opening book.";

@@ -47,6 +47,9 @@ export function loadPolicy(shapes, bytes) {
   const unknown = Array.from(weights.unknown.dataSync());
   return {
     unknown,
+    scoresBatch(rows, vector) {
+      return tf.tidy(() => Float32Array.from(forward(rows, tf.tensor1d(vector)).dataSync()));
+    },
     scores(row, vector) {
       return tf.tidy(() => Float32Array.from(forward([row], tf.tensor1d(vector)).dataSync()));
     },

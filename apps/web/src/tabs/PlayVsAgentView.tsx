@@ -462,8 +462,8 @@ export function PlayVsAgentView({ modeToggle }: { modeToggle: ReactNode }) {
               : "General";
           const difficulty = r9DifficultyRef.current;
           const profile = activeTwin.movePolicy;
-          const policy = !demo && profile?.version === 1 && isMiddlegame(fen)
-            ? { fen, vector: profile.vector, rating: activeTwin.style.targetElo }
+          const policy = !demo && (profile?.version === 1 || profile?.version === 2) && isMiddlegame(fen)
+            ? { fen, vector: profile.vector, rating: activeTwin.style.targetElo, traits: profile.version === 2 ? profile.traits : undefined }
             : undefined;
           const result = await r9.search({
             ...(originFen === DEFAULT_POSITION ? {} : { fen: originFen }),
@@ -499,7 +499,7 @@ export function PlayVsAgentView({ modeToggle }: { modeToggle: ReactNode }) {
             source: "r9",
             r9Difficulty: difficulty,
             r9Profile: mode,
-            ...(result.policy ? {policyCandidates: result.policy.candidates} : {}),
+            ...(result.policy ? {policyCandidates: result.policy.candidates, styleExamples: result.policy.styleExamples} : {}),
             ...(result.proof
               ? {
                   r9Proof: {

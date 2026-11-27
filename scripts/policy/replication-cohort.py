@@ -1,4 +1,4 @@
-"""Build the January replication input. All outputs of this command are private.
+"""Build the January replication or April player-style study input. All outputs of this command are private.
 Requires chess 1.11.2 and zstd on PATH. See docs/TWIN-REPLICATION-PROTOCOL.md.
 """
 import argparse
@@ -34,7 +34,7 @@ def order(purpose, value):
     return hashlib.sha256(f"{SEED}{purpose}/{value}".encode()).digest()
 
 
-def collect(archive):
+def collect(archive, month=b'2016.01.'):
     groups = defaultdict(lambda: [[], []])
     scanned = retained = 0
     process = subprocess.Popen(["zstd", "-dc", archive], stdout=subprocess.PIPE)
@@ -51,7 +51,7 @@ def collect(archive):
             h, tags = tags, {}
             scanned += 1
             date = h.get(b"UTCDate", b"")
-            if not date.startswith(b"2016.01.") or h.get(b"Event") not in (b"Rated Blitz game", b"Rated Rapid game"):
+            if not date.startswith(month) or h.get(b"Event") not in (b"Rated Blitz game", b"Rated Rapid game"):
                 continue
             if h.get(b"Termination") not in (b"Normal", b"Time forfeit") or b"FEN" in h or b"SetUp" in h:
                 continue
@@ -111,7 +111,7 @@ def sample(values, limit):
     return [values[((2*i+1)*len(values))//(2*limit)] for i in range(limit)]
 
 
-def profile(earlier, later):
+def profile(earlier, later, rich=False):
     if len(earlier) < 30 or len(later) < 48:
         return None
     fit_games = sorted(earlier, key=lambda g: (g[0], g[1]))[-30:]
@@ -124,6 +124,7 @@ def profile(earlier, later):
             known.add(key)
             if row is not None:
                 train.append(row)
+    style_rows = (sample(train, 384) if len(train) > 384 else train) if rich else []
     train = sample(train, 24)
     if len(train) < 24:
         return None
@@ -143,7 +144,7 @@ def profile(earlier, later):
     if len(test) != 48:
         return None
     rating = int(sum(g[3] for g in fit_games)/30 + 0.5)
-    return {"rating": rating, "train": train, "test": test}, [g[1] for g in fit_games], test_ids
+    return {"rating": rating, "train": train, "test": test, **({"styleRows": style_rows} if rich else {})}, [g[1] for g in fit_games], test_ids
 
 
 def main():
@@ -152,18 +153,31 @@ def main():
     parser.add_argument("scratch", type=Path)
     parser.add_argument("--training-roster", type=Path, help="Optional private overlap audit")
     parser.add_argument("--old-rosters", nargs="+", type=Path, default=[])
+    parser.add_argument("--style-study", choices=("development", "confirmation"))
+    parser.add_argument("--exclude-accounts", type=Path, help="Private header-eligible January roster")
     args = parser.parse_args()
+    global SEED
+    if args.style_study == "confirmation":
+        if not args.exclude_accounts:
+            parser.error("Confirmation requires the development account exclusions")
+        SEED = "grounded-chess-201604-style-v2/"
     args.scratch.mkdir(exist_ok=True, parents=True)
     excluded = set()
     if args.training_roster:
         excluded.update(map(int, json.loads(args.training_roster.read_text())))
     for roster in args.old_rosters:
         excluded.update(int(x["playerHash"]) for x in json.loads(roster.read_text())["players"])
-    groups, scanned, retained = collect(args.archive)
+    month = b"2016.04." if args.style_study == "confirmation" else b"2016.01."
+    groups, scanned, retained = collect(args.archive, month)
     eligible = [p for p, (a,b) in groups.items() if len(a) >= 30 and len(b) >= 48]
+    if args.style_study == "development":
+        (args.scratch/"private-excluded.json").write_text(json.dumps(eligible))
+    if args.exclude_accounts:
+        prior_accounts = set(json.loads(args.exclude_accounts.read_text()))
+        eligible = [p for p in eligible if p not in prior_accounts]
     chosen = []
     for p in sorted(eligible, key=lambda p: order("player", p)):
-        result = profile(*groups[p])
+        result = profile(*groups[p], rich=bool(args.style_study))
         if result is not None:
             assert p not in excluded and p % 20 in (1,2) and p % 2000 not in (1,2)
             chosen.append(result)

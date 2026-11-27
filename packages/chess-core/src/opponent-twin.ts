@@ -77,7 +77,10 @@ export interface OpponentTwinProfile {
   openingBookWhite: Record<string, OpeningBookEdge[]>;
   openingBookBlack: Record<string, OpeningBookEdge[]>;
   /** Aggregate R9 endgame style, when imported games contain eligible positions. */
-  movePolicy?: { version: 1; vector: number[]; examples: number };
+  movePolicy?: { vector: number[]; examples: number } & (
+    | { version: 1 }
+    | { version: 2; traits: { coefficients: string; examples: number } }
+  );
   r9Style?: { weights: number[]; moves: number };
   scoutingSummary?: string;
 }
@@ -98,6 +101,7 @@ export interface TwinMoveDecision {
   r9Difficulty?: "beginner" | "casual" | "club" | "strong";
   r9Profile?: "A" | "B" | "General" | "Personal";
   policyCandidates?: number;
+  styleExamples?: number;
   r9Proof?: {
     winningSide: "w" | "b";
     /** Exact distance from the search root in half-moves, as returned by R9. */

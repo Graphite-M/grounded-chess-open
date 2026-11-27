@@ -263,15 +263,17 @@ test.describe("R9 on the Opponent Twin board", () => {
     await expect(page.locator('[data-decision-source="r9"]')).toContainText("R9 · Player style");
     const { results, requests } = await readR9Audit(page);
     const decision = results.map(item => item as {
-      policy?: { candidates: number; uci: string };
+      policy?: { candidates: number; uci: string; styleExamples?: number };
     }).find(item => item.policy)?.policy;
     expect(decision?.candidates).toBeGreaterThan(1);
+    expect(decision?.styleExamples).toBeGreaterThan(0);
     const position = new Chess();
     for (const move of ["e4", "e5", "Nf3", "Nc6", "Bb5", "a6", "Bxc6", "bxc6", "d3"]) position.move(move);
     await expect(moves).toContainText(position.move(decision!.uci).san);
     expect(requests.some(item => {
-      const input = (item as {request?: {policy?: {vector: number[]}}}).request?.policy;
-      return input?.vector.length === 64 && input.vector.every(Number.isFinite);
+      const input = (item as {request?: {policy?: {vector: number[]; traits?: {examples: number; coefficients: string}}}}).request?.policy;
+      return input?.vector.length === 64 && input.vector.every(Number.isFinite) &&
+        input.traits?.examples === decision?.styleExamples && Boolean(input.traits?.coefficients);
     })).toBe(true);
   });
 

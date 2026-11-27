@@ -357,6 +357,51 @@
   background-clip: padding-box;
 }
 
+/* ─── Compact touch layouts ─── */
+[role="radiogroup"][aria-label="Mode"] [role="radio"][aria-checked="false"] {
+  color: var(--ink-2);
+}
+
+[role="radiogroup"][aria-label="Play as"] {
+  height: auto;
+  min-height: 44px;
+  align-items: center;
+}
+
+[role="radiogroup"][aria-label="Play as"] [role="radio"] {
+  min-width: 68px;
+  min-height: 44px;
+  justify-content: center;
+}
+
+.mobile-coach-jump {
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: 8px;
+  touch-action: manipulation;
+}
+
+@media (max-width: 639px) {
+  .top-nav-inner {
+    padding-inline: 8px;
+    column-gap: 4px;
+  }
+}
+
+@media (max-width: 389px) {
+  .primary-tab {
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 359px) {
+  .primary-tab {
+    padding-inline: 4px;
+    font-size: 11.5px;
+  }
+}
+
 /* ─── On-demand help: a dotted term and its one-sentence tip ───
    In the components layer, so utility classes on a term (size, colour,
    truncate, no-underline) still apply. */

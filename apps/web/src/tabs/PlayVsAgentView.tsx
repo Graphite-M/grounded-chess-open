@@ -14,6 +14,7 @@ import {
   Flag,
   FlipVertical2,
   Loader2,
+  MessageSquareText,
   Plus,
   RotateCcw,
   Undo2,
@@ -89,6 +90,16 @@ type StockfishCheck =
   | { fen: string; status: "checking" }
   | { fen: string; status: "unavailable" }
   | { fen: string; status: "ready"; score: EngineScore; depth: number };
+interface DemoReturnSnapshot {
+  session: PlaySessionSnapshot;
+  twin: OpponentTwinProfile;
+  feedback: MoveFeedbackState;
+  stockfishCheck: StockfishCheck | null;
+  agentFault: { turnId: number; message: string } | null;
+  retryArrow: BoardArrow | null;
+  flipped: boolean;
+  restoredGameOver: PlayGameOverInfo | null;
+}
 
 const LIVE_COACH_KEY = "grounded-chess:live-coach";
 const AGENT_MIN_THINK_MS = 320;
@@ -141,6 +152,28 @@ function postMoveCoachFrom(
     default:
       return { status: "idle" };
   }
+}
+
+function feedbackForRestoredTurn(
+  feedback: MoveFeedbackState,
+  turnId: number,
+): { feedback: MoveFeedbackState; retryCoach: boolean } {
+  if (feedback.status === "evaluating" || feedback.status === "error") {
+    return { feedback: { ...feedback, turnId }, retryCoach: false };
+  }
+  if (feedback.status !== "graded") {
+    return { feedback, retryCoach: false };
+  }
+  const retryCoach =
+    feedback.coach.status === "loading" || feedback.coach.status === "drafting";
+  return {
+    feedback: {
+      status: "graded",
+      grade: { ...feedback.grade, turnId },
+      coach: retryCoach ? { status: "idle" } : feedback.coach,
+    },
+    retryCoach,
+  };
 }
 
 /** The engine's explanation of the move, from the checked facts only; null when it cannot be built. */
@@ -232,6 +265,10 @@ export function PlayVsAgentView({ modeToggle }: { modeToggle: ReactNode }) {
   const precomputeAbortRef = useRef<AbortController | null>(null);
   const preCacheRef = useRef(new Map<string, Promise<AnalysisResult>>());
   const r9OpponentRef = useRef<R9Opponent | null>(null);
+  const demoReturnRef = useRef<DemoReturnSnapshot | null>(null);
+  const skipTwinRestartRef = useRef<string | null>(null);
+  const coachCardRef = useRef<HTMLElement | null>(null);
+  const coachHeadingRef = useRef<HTMLHeadingElement | null>(null);
 
   const movesRef = useRef<PlayedMove[]>(moves);
   const startFenRef = useRef(startFen);
@@ -710,8 +747,8 @@ export function PlayVsAgentView({ modeToggle }: { modeToggle: ReactNode }) {
   );
 
   /** Derives the right state from the current move list and resumes play. */
-  const resume = useCallback(() => {
-    const turnId = ++turnSeqRef.current;
+  const resume = useCallback((resumeTurnId?: number) => {
+    const turnId = resumeTurnId ?? ++turnSeqRef.current;
     const base = movesRef.current;
     const pc = playerColorRef.current;
 
@@ -751,7 +788,12 @@ export function PlayVsAgentView({ modeToggle }: { modeToggle: ReactNode }) {
       abortAll();
       r9OpponentRef.current?.dispose();
       r9OpponentRef.current = null;
-      setPlaySession(snapshotRef.current);
+      const gameToPersist = demoReturnRef.current?.session ?? snapshotRef.current;
+      setPlaySession(
+        gameToPersist
+          ? { ...gameToPersist, moves: [...gameToPersist.moves] }
+          : null,
+      );
     };
   }, [abortAll, setPlaySession]);
 
@@ -798,20 +840,150 @@ export function PlayVsAgentView({ modeToggle }: { modeToggle: ReactNode }) {
   );
 
   const startR9Demo = useCallback(
-    (profile: "A" | "B" = r9ProfileRef.current) =>
+    (profile: "A" | "B" = r9ProfileRef.current) => {
+      if (!demoReturnRef.current && !demoModeRef.current) {
+        const session = snapshotRef.current;
+        if (session) {
+          demoReturnRef.current = {
+            session: { ...session, moves: [...session.moves] },
+            twin: twinRef.current,
+            feedback,
+            stockfishCheck,
+            agentFault,
+            retryArrow,
+            flipped,
+            restoredGameOver:
+              playState.status === "game_over"
+                ? {
+                    result: playState.result,
+                    reason: playState.reason,
+                    winner: playState.winner,
+                  }
+                : restoredGameOverRef.current,
+          };
+        }
+      }
+      setPickerOpen(false);
       startNewGame("b", {
         startFen: R9_DEMO_FEN,
         demoMode: true,
         r9Profile: profile,
-      }),
-    [startNewGame],
+      });
+    },
+    [startNewGame, feedback, stockfishCheck, agentFault, retryArrow, flipped, playState],
   );
+
+  const restoreMyGame = useCallback(() => {
+    const saved = demoReturnRef.current;
+    if (!saved) {
+      startNewGame(playerColorRef.current);
+      return;
+    }
+    demoReturnRef.current = null;
+    abortAll();
+    const turnId = ++turnSeqRef.current;
+    const session = {
+      ...saved.session,
+      startFen: saved.session.startFen ?? DEFAULT_POSITION,
+      demoMode: saved.session.demoMode ?? false,
+      r9Profile: saved.session.r9Profile ?? "A",
+      r9Difficulty:
+        saved.session.r9Difficulty ?? defaultR9Difficulty(saved.twin),
+    };
+    const gameOver =
+      saved.restoredGameOver ??
+      (session.gameOver ? { ...session.gameOver } : null);
+    restoredGameOverRef.current = gameOver;
+
+    if (twinRef.current.id !== saved.twin.id) {
+      skipTwinRestartRef.current = saved.twin.id;
+      twinRef.current = saved.twin;
+      setActiveOpponent(saved.twin);
+    }
+
+    playerColorRef.current = session.playerColor;
+    setPlayerColor(session.playerColor);
+    startFenRef.current = session.startFen;
+    setStartFen(session.startFen);
+    demoModeRef.current = session.demoMode;
+    setDemoMode(session.demoMode);
+    r9ProfileRef.current = session.r9Profile;
+    setR9Profile(session.r9Profile);
+    r9DifficultyRef.current = session.r9Difficulty;
+    setR9Difficulty(session.r9Difficulty);
+    startedAtRef.current = session.startedAt;
+    setStartedAt(session.startedAt);
+    setFlipped(saved.flipped);
+    commitMoves(() => [...session.moves]);
+    setStockfishCheck(saved.stockfishCheck);
+    setAgentFault(
+      saved.agentFault ? { ...saved.agentFault, turnId } : null,
+    );
+    setRetryArrow(saved.retryArrow);
+    setPickerOpen(false);
+
+    const restoredFeedback = feedbackForRestoredTurn(saved.feedback, turnId);
+    feedbackRef.current = restoredFeedback.feedback;
+    setFeedback(restoredFeedback.feedback);
+    resumeRef.current(turnId);
+
+    if (saved.feedback.status === "evaluating") {
+      let humanMoveIndex = -1;
+      for (let index = session.moves.length - 1; index >= 0; index--) {
+        if (session.moves[index].by === "human") {
+          humanMoveIndex = index;
+          break;
+        }
+      }
+      const played = session.moves[humanMoveIndex];
+      if (humanMoveIndex >= 0 && played) {
+        const before = replayMoves(
+          session.moves.slice(0, humanMoveIndex),
+          session.startFen,
+        );
+        const after = replayMoves(
+          session.moves.slice(0, humanMoveIndex + 1),
+          session.startFen,
+        );
+        const over = detectGameOver(after, session.playerColor);
+        void gradeHumanMove({
+          turnId,
+          fenBefore: before.fen(),
+          fenAfter: after.fen(),
+          played,
+          ply: humanMoveIndex + 1,
+          afterCheckmate: after.isCheckmate(),
+          afterDraw: Boolean(over && over.winner === "draw"),
+        });
+      } else {
+        feedbackRef.current = { status: "idle" };
+        setFeedback(feedbackRef.current);
+      }
+    }
+    if (
+      restoredFeedback.retryCoach &&
+      restoredFeedback.feedback.status === "graded"
+    ) {
+      requestCoach(restoredFeedback.feedback.grade);
+    }
+  }, [
+    abortAll,
+    commitMoves,
+    gradeHumanMove,
+    requestCoach,
+    setActiveOpponent,
+    startNewGame,
+  ]);
 
   // Switching opponents aborts in-flight work and starts a fresh game.
   const prevTwinIdRef = useRef(twin.id);
   useEffect(() => {
     if (prevTwinIdRef.current === twin.id) return;
     prevTwinIdRef.current = twin.id;
+    if (skipTwinRestartRef.current === twin.id) {
+      skipTwinRestartRef.current = null;
+      return;
+    }
     startNewGame(playerColorRef.current, {
       r9Difficulty: defaultR9Difficulty(twin),
     });
@@ -1009,6 +1181,19 @@ export function PlayVsAgentView({ modeToggle }: { modeToggle: ReactNode }) {
     });
   };
 
+  const jumpToCoach = useCallback(() => {
+    const target = coachCardRef.current;
+    if (!target) return;
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    target.scrollIntoView({
+      behavior: reduceMotion ? "auto" : "smooth",
+      block: "start",
+    });
+    requestAnimationFrame(() => coachHeadingRef.current?.focus({ preventScroll: true }));
+  }, []);
+
   // Opponent cloning (explicit OpponentImportState machine)
   const {
     importState,
@@ -1034,6 +1219,8 @@ export function PlayVsAgentView({ modeToggle }: { modeToggle: ReactNode }) {
   const fen = board.fen();
   const sideToMove = board.turn();
   const lastMove = moves[moves.length - 1] ?? null;
+  const hasHumanMove = moves.some((move) => move.by === "human");
+  const hasDemoReturn = demoReturnRef.current !== null;
   const orientation: "w" | "b" = flipped
     ? playerColor === "w"
       ? "b"
@@ -1073,7 +1260,9 @@ export function PlayVsAgentView({ modeToggle }: { modeToggle: ReactNode }) {
         : playState.status === "game_over"
           ? `${outcomeHeadline(playState)} · ${playState.reason}`
           : humanToMove
-            ? "Your move"
+            ? demoMode
+              ? "Defend as Black"
+              : "Your move"
             : "";
 
   /* ─── Board toolbar ─── */
@@ -1101,6 +1290,20 @@ export function PlayVsAgentView({ modeToggle }: { modeToggle: ReactNode }) {
         )}
       </div>
       <div className="flex items-center">
+        {(hasHumanMove || feedback.status !== "idle") && (
+          <button
+            type="button"
+            onClick={jumpToCoach}
+            className="mobile-coach-jump lg:hidden h-7 px-2 inline-flex items-center gap-1.5 rounded-[6px] text-[11.5px] font-medium text-[var(--ink-2)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)] transition-colors"
+            data-mobile-coach-jump
+            aria-controls="play-coach-card"
+            aria-label="Jump to Coach"
+            title="Jump to Coach"
+          >
+            <MessageSquareText className="w-3.5 h-3.5" aria-hidden="true" />
+            Coach
+          </button>
+        )}
         <button
           type="button"
           onClick={() => handleTakeBack(false)}
@@ -1140,6 +1343,13 @@ export function PlayVsAgentView({ modeToggle }: { modeToggle: ReactNode }) {
       : null;
   const lastAgentMove =
     lastMove && lastMove.by === "agent" && lastMove.decision ? lastMove : null;
+  const lastAgentDecision = lastAgentMove?.decision;
+  const proofPositionFen = lastAgentDecision?.r9Proof
+    ? replayMoves(moves.slice(0, -1), startFen).fen()
+    : undefined;
+  const previousMoveSan = moves.length > 1 ? moves[moves.length - 2].san : undefined;
+  const proofFromDemoStart =
+    demoMode && moves.length === 1 && proofPositionFen === R9_DEMO_FEN;
 
   return (
     <div
@@ -1210,6 +1420,7 @@ export function PlayVsAgentView({ modeToggle }: { modeToggle: ReactNode }) {
             <button
               type="button"
               onClick={openPicker}
+              disabled={hasDemoReturn}
               className="h-8 px-3 shrink-0 rounded-[7px] text-[12.5px] font-medium text-[var(--ink)] bg-[var(--surface-2)] border border-[var(--hairline-2)] hover:bg-[var(--surface-3)] transition-colors"
             >
               Change / Clone
@@ -1222,50 +1433,54 @@ export function PlayVsAgentView({ modeToggle }: { modeToggle: ReactNode }) {
               <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-[var(--ink)]">
                 Match
               </h2>
-              <div
-                role="radiogroup"
-                aria-label="Play as"
-                className="inline-flex h-7 rounded-[7px] bg-[var(--surface-2)] border border-[var(--hairline)] p-0.5"
-              >
-                {(
-                  [
-                    { id: "w", label: "White" },
-                    { id: "b", label: "Black" },
-                  ] as const
-                ).map((opt) => {
-                  const active = playerColor === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={active}
-                      onClick={() => {
-                        if (!active) startNewGame(opt.id);
-                      }}
-                      className={`inline-flex items-center gap-1.5 px-2.5 rounded-[5px] text-[12px] font-medium transition-colors ${
-                        active
-                          ? "bg-[var(--surface-3)] text-[var(--ink)]"
-                          : "text-[var(--ink-3)] hover:text-[var(--ink-2)]"
-                      }`}
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="w-2 h-2 rounded-full"
-                        style={
-                          opt.id === "w"
-                            ? { background: "#EAECEF" }
-                            : {
-                                background: "#18191C",
-                                boxShadow: "0 0 0 1px rgba(242, 243, 245, 0.55)",
-                              }
-                        }
-                      />
-                      {opt.label}
-                    </button>
-                  );
-                })}
-              </div>
+              {demoMode ? (
+                <span className="pill">Black</span>
+              ) : (
+                <div
+                  role="radiogroup"
+                  aria-label="Play as"
+                  className="inline-flex h-7 rounded-[7px] bg-[var(--surface-2)] border border-[var(--hairline)] p-0.5"
+                >
+                  {(
+                    [
+                      { id: "w", label: "White" },
+                      { id: "b", label: "Black" },
+                    ] as const
+                  ).map((opt) => {
+                    const active = playerColor === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        onClick={() => {
+                          if (!active) startNewGame(opt.id);
+                        }}
+                        className={`inline-flex items-center gap-1.5 px-2.5 rounded-[5px] text-[12px] font-medium transition-colors ${
+                          active
+                            ? "bg-[var(--surface-3)] text-[var(--ink)]"
+                            : "text-[var(--ink-3)] hover:text-[var(--ink-2)]"
+                        }`}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="w-2 h-2 rounded-full"
+                          style={
+                            opt.id === "w"
+                              ? { background: "#EAECEF" }
+                              : {
+                                  background: "#18191C",
+                                  boxShadow: "0 0 0 1px rgba(242, 243, 245, 0.55)",
+                                }
+                          }
+                        />
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
@@ -1318,18 +1533,24 @@ export function PlayVsAgentView({ modeToggle }: { modeToggle: ReactNode }) {
                   </select>
                 </div>
               )}
-              <button
-                type="button"
-                onClick={() => startR9Demo("A")}
-                aria-pressed={demoMode}
-                className={`h-8 px-3 rounded-[7px] text-[12px] font-medium border transition-colors ${
-                  demoMode
-                    ? "bg-[var(--surface-3)] text-[var(--ink)] border-[var(--hairline-2)]"
-                    : "text-[var(--ink-2)] border-[var(--hairline-2)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]"
-                }`}
-              >
-                R9 Endgame
-              </button>
+              {hasDemoReturn ? (
+                <button
+                  type="button"
+                  onClick={restoreMyGame}
+                  className="h-8 px-3 rounded-[7px] text-[12px] font-semibold bg-[#F2F3F5] text-[#111214] hover:bg-white transition-colors"
+                >
+                  Back to my game
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => startR9Demo("A")}
+                  aria-pressed={false}
+                  className="h-8 px-3 rounded-[7px] text-[12px] font-medium border border-[var(--hairline-2)] text-[var(--ink-2)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)] transition-colors"
+                >
+                  Compare R9 styles
+                </button>
+              )}
             </div>
 
             {/* Status / decision / outcome */}
@@ -1364,11 +1585,13 @@ export function PlayVsAgentView({ modeToggle }: { modeToggle: ReactNode }) {
                   </button>
                   <button
                     type="button"
-                    onClick={() => startNewGame(playerColor)}
+                    onClick={() =>
+                      demoMode ? startR9Demo(r9Profile) : startNewGame(playerColor)
+                    }
                     className="h-8 px-3 inline-flex items-center gap-1.5 rounded-[7px] text-[12.5px] font-medium text-[var(--ink)] bg-[var(--surface-2)] border border-[var(--hairline-2)] hover:bg-[var(--surface-3)] transition-colors"
                   >
                     <RotateCcw className="w-3.5 h-3.5 text-[var(--ink-2)]" />
-                    Rematch
+                    {demoMode ? "Restart comparison" : "Rematch"}
                   </button>
                 </div>
               </div>
@@ -1415,10 +1638,13 @@ export function PlayVsAgentView({ modeToggle }: { modeToggle: ReactNode }) {
                     label={decisionLabel(lastDecision, twin)}
                     tip={decisionHelp(lastDecision, twin, lastAgentMove.san)}
                     stockfishCheck={stockfishCheck?.fen === fen ? stockfishCheck : null}
+                    proofFen={proofPositionFen}
+                    previousSan={previousMoveSan}
+                    proofFromDemoStart={proofFromDemoStart}
                   />
                 ) : (
                   <span className="text-[12.5px] text-[var(--ink-2)]">
-                    Your move
+                    {demoMode && humanToMove ? "Defend as Black" : "Your move"}
                   </span>
                 )}
               </div>
@@ -1450,11 +1676,13 @@ export function PlayVsAgentView({ modeToggle }: { modeToggle: ReactNode }) {
             <div className="mt-3.5 pt-3.5 border-t border-[var(--hairline)] flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => startNewGame(playerColor)}
+                onClick={() =>
+                  demoMode ? startR9Demo(r9Profile) : startNewGame(playerColor)
+                }
                 className="h-8 px-3 inline-flex items-center gap-1.5 rounded-[7px] text-[12.5px] font-medium text-[var(--ink)] bg-[var(--surface-2)] border border-[var(--hairline-2)] hover:bg-[var(--surface-3)] transition-colors"
               >
                 <Plus className="w-3.5 h-3.5 text-[var(--ink-2)]" />
-                New Game
+                {demoMode ? "Restart comparison" : "New Game"}
               </button>
               <button
                 type="button"
@@ -1477,9 +1705,18 @@ export function PlayVsAgentView({ modeToggle }: { modeToggle: ReactNode }) {
           </section>
 
           {/* Coach card */}
-          <section className="card p-4" data-feedback-state={feedback.status}>
+          <section
+            id="play-coach-card"
+            ref={coachCardRef}
+            className="card p-4"
+            data-feedback-state={feedback.status}
+          >
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-[var(--ink)]">
+              <h2
+                ref={coachHeadingRef}
+                tabIndex={-1}
+                className="text-[14px] font-semibold tracking-[-0.01em] text-[var(--ink)]"
+              >
                 Coach
               </h2>
               <button
@@ -1545,12 +1782,18 @@ function AgentDecisionPill({
   label,
   tip,
   stockfishCheck,
+  proofFen,
+  previousSan,
+  proofFromDemoStart,
 }: {
   san: string;
   decision: TwinMoveDecision;
   label: string;
   tip: string;
   stockfishCheck: StockfishCheck | null;
+  proofFen?: string;
+  previousSan?: string;
+  proofFromDemoStart: boolean;
 }) {
   const Icon =
     decision.source === "opening_book"
@@ -1563,15 +1806,22 @@ function AgentDecisionPill({
     proof && proof.plies !== null && proof.plies > 0 && !proof.terminal
       ? Math.ceil(proof.plies / 2)
       : null;
+  const proofAnchor = proofFromDemoStart
+    ? "from the start"
+    : previousSan
+      ? `after ${previousSan}`
+      : "from this position";
   const proofLabel =
     proof && proofMoves !== null
-      ? `${proof.winningSide === "w" ? "White" : "Black"} mates in ${proofMoves}`
+      ? proofFromDemoStart
+        ? `R9 · Mate in ${proofMoves} from the start`
+        : `R9 · After ${previousSan ?? "this position"} · ${proofMoves} ${proofMoves === 1 ? "move" : "moves"} left`
       : null;
   const proofTip =
     proof && proofMoves !== null
-      ? `R9's exact endgame table proves ${proof.winningSide === "w" ? "White" : "Black"} can force checkmate in ${proofMoves} moves, starting with ${san}. The distance from the position before ${san} is ${proof.plies} plies (half-moves).`
+      ? `R9's exact endgame table says ${proof.winningSide === "w" ? "White" : "Black"} can force checkmate in ${proofMoves} moves ${proofAnchor}. It chose ${san}. Root FEN: ${proofFen ?? "unavailable"}. The distance from the position before ${san} is ${proof.plies} plies (half-moves).`
       : null;
-  const stockfishLabel = stockfishCheckLabel(stockfishCheck);
+  const stockfishLabel = stockfishCheckLabel(stockfishCheck, san);
   return (
     <span
       className="inline-flex flex-wrap items-center gap-2 min-w-0 fade-up"
@@ -1585,7 +1835,10 @@ function AgentDecisionPill({
         </HelpTip>
       </span>
       {proofLabel && proofTip && (
-        <HelpTip tip={proofTip} className="pill shrink-0 text-[11.5px]">
+        <HelpTip
+          tip={proofTip}
+          className="pill shrink-0 text-[11.5px]"
+        >
           {proofLabel}
         </HelpTip>
       )}
@@ -1601,16 +1854,20 @@ function AgentDecisionPill({
   );
 }
 
-function stockfishCheckLabel(check: StockfishCheck | null): string {
-  if (!check || check.status === "checking") return "Stockfish checking…";
-  if (check.status === "unavailable") return "Stockfish unavailable";
+function stockfishCheckLabel(check: StockfishCheck | null, san: string): string {
+  if (!check || check.status === "checking") {
+    return `Stockfish · checking after ${san}…`;
+  }
+  if (check.status === "unavailable") {
+    return `Stockfish · unavailable after ${san}`;
+  }
   if (check.score.type === "mate") {
     const moves = Math.abs(check.score.value);
-    if (moves === 0) return "Stockfish · checkmate";
+    if (moves === 0) return `Stockfish · checkmate after ${san}`;
     const side = check.score.value > 0 ? "White" : "Black";
-    return `Stockfish · ${side} mates in ${moves}`;
+    return `Stockfish · after ${san} · ${side} mates in ${moves}`;
   }
-  return `Stockfish · ${formatScore(check.score)}`;
+  return `Stockfish · after ${san} · ${formatScore(check.score)}`;
 }
 
 function stockfishCheckTip(check: StockfishCheck | null, san: string): string {
@@ -1620,7 +1877,7 @@ function stockfishCheckTip(check: StockfishCheck | null, san: string): string {
   if (check.status === "unavailable") {
     return `Independent Stockfish analysis is unavailable for the position after ${san}. R9 still chose the move locally.`;
   }
-  return `Independent Stockfish evaluation after ${san}: ${formatScore(check.score)} from White's perspective at depth ${check.depth}.`;
+  return `Independent Stockfish evaluation after ${san} at FEN ${check.fen}: ${formatScore(check.score)} from White's perspective at depth ${check.depth}.`;
 }
 
 function MoveCell({ move }: { move?: PlayedMove }) {

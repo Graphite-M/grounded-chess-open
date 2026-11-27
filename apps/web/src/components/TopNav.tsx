@@ -47,7 +47,10 @@ export function TopNav() {
       if (!nav || !btn) return;
       const navRect = nav.getBoundingClientRect();
       const r = btn.getBoundingClientRect();
-      setUnderline({ left: r.left - navRect.left + 12, width: r.width - 24 });
+      setUnderline({
+        left: r.left - navRect.left + 4,
+        width: Math.max(0, r.width - 8),
+      });
     };
     measure();
     window.addEventListener("resize", measure);
@@ -64,7 +67,7 @@ export function TopNav() {
         WebkitBackdropFilter: "blur(12px)",
       }}
     >
-      <div className="max-w-[1440px] mx-auto h-full px-5 sm:px-6 grid grid-cols-[1fr_auto_1fr] items-center gap-4">
+      <div className="top-nav-inner max-w-[1440px] mx-auto h-full px-2 sm:px-6 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1 sm:gap-4">
         {/* Monochrome Brand */}
         <div className="flex items-center gap-2 min-w-0">
           <ChessPiece
@@ -91,7 +94,7 @@ export function TopNav() {
         {/* Primary tabs */}
         <nav
           ref={navRef}
-          className="relative h-[52px] flex items-stretch"
+          className="primary-tabs relative h-[52px] flex items-stretch"
           aria-label="Primary"
         >
           {TABS.map((tab) => {
@@ -105,10 +108,10 @@ export function TopNav() {
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
                 aria-current={active ? "page" : undefined}
-                className={`px-3 sm:px-4 text-[13px] font-medium whitespace-nowrap transition-colors duration-150 ${
+                className={`primary-tab px-1.5 sm:px-4 text-[12px] sm:text-[13px] font-medium whitespace-nowrap transition-colors duration-150 ${
                   active
                     ? "text-[var(--ink)]"
-                    : "text-[var(--ink-3)] hover:text-[var(--ink-2)]"
+                    : "text-[var(--ink-2)] hover:text-[var(--ink)]"
                 }`}
               >
                 {tab.label}

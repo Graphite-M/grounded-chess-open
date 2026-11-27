@@ -153,7 +153,7 @@ function projectGame(value) {
     if (Object.keys(opening).length > 0) game.opening = opening;
   }
 
-  if (typeof value.moves === "string") game.moves = value.moves;
+  if (typeof value.moves === "string" && value.moves.trim()) game.moves = value.moves;
   else if (typeof value.pgn === "string") game.pgn = value.pgn;
   else return null;
   return game;

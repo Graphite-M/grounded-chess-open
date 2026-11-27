@@ -73,6 +73,19 @@ test("games request bounds count, sends fixed export options, and returns NDJSON
   assert.equal(res.chunks.length, 1);
 });
 
+test("keeps PGN when the export has an empty moves field", async () => {
+  const pgn = "1. e4 e5 *";
+  const handler = createHandler({
+    fetchImpl: async () => new Response(JSON.stringify({ variant: "standard", moves: " ", pgn })),
+  });
+  const { req, res } = request({
+    url: "/api/lichess?kind=games",
+    headers: { "x-grounded-chess-lichess-user": "Alice", "x-grounded-chess-lichess-max": "1" },
+  });
+  await handler(req, res);
+  assert.deepEqual(JSON.parse(res.body.toString("utf8")), { variant: "standard", pgn });
+});
+
 test("rejects invalid origin, username, methods, limits, and unknown query keys before fetch", async () => {
   let calls = 0;
   const handler = createHandler({ fetchImpl: async () => { calls++; throw new Error("unexpected"); } });

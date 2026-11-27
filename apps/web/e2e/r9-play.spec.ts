@@ -100,6 +100,7 @@ function proofFor(
   profile: "A" | "B",
   moveSan: string,
   fromResultIndex = 0,
+  expectedMateIn = 5,
 ) {
   const proofs = audit.results.slice(fromResultIndex).flatMap((result) => {
     const lines = (result as { lines?: string[] }).lines ?? [];
@@ -114,18 +115,18 @@ function proofFor(
   );
   expect(picked?.san).toBe(moveSan);
   expect(picked.plies + 1).toBe(proof.plies);
-  expect(Math.ceil(proof.plies / 2)).toBe(5);
+  expect(Math.ceil(proof.plies / 2)).toBe(expectedMateIn);
   return proof;
 }
 
-async function expectVisibleMateProof(page: Page) {
-  const proofLabel = page.getByRole("button", {
-    name: "White mates in 5",
-    exact: true,
-  });
+async function expectVisibleMateProof(page: Page, mateIn = 5, afterSan?: string) {
+  const label = afterSan
+    ? new RegExp(`^R9 · After ${afterSan} · ${mateIn} moves? left$`)
+    : `R9 · Mate in ${mateIn} from the start`;
+  const proofLabel = page.getByRole("button", { name: label, exact: true });
   await expect(proofLabel).toBeVisible();
   await expect(proofLabel).toHaveAccessibleDescription(
-    /position before .* is 9 plies \(half-moves\)/,
+    new RegExp(`distance from the position before .* is ${2 * mateIn - 1} plies`),
   );
 }
 
@@ -182,6 +183,35 @@ async function readSavedR9Style(page: Page, playerName: string) {
 async function playMove(page: Page, from: string, to: string) {
   await page.locator(`[data-square="${from}"]`).click();
   await page.locator(`[data-square="${to}"]`).click();
+}
+
+async function playMoveByKeyboard(page: Page, from: string, to: string) {
+  const source = page.locator(`[data-square="${from}"]`);
+  const destination = page.locator(`[data-square="${to}"]`);
+  await source.focus();
+  await page.keyboard.press("Enter");
+  for (let step = 0; step < 2; step += 1) await page.keyboard.press("ArrowUp");
+  await expect(destination).toBeFocused();
+  await page.keyboard.press("Enter");
+}
+
+async function readPlayedGameSnapshot(page: Page) {
+  return page.locator("main").evaluate((main) => {
+    const activeColor = [...main.querySelectorAll<HTMLElement>('[role="radio"]')]
+      .find((radio) =>
+        ["White", "Black"].includes(radio.innerText.trim()) &&
+        radio.getAttribute("aria-checked") === "true",
+      )?.innerText.trim();
+    return {
+      moves:
+        (main.querySelector('[aria-label="Moves"]') as HTMLElement | null)?.innerText.trim() ?? "",
+      activeColor,
+      turn: main.querySelector("[data-play-state]")?.getAttribute("data-play-state"),
+      squares: [...main.querySelectorAll<HTMLElement>("[data-square]")]
+        .map((square) => [square.dataset.square, square.getAttribute("aria-label")])
+        .sort(([left], [right]) => (left ?? "").localeCompare(right ?? "")),
+    };
+  });
 }
 
 async function moveList(page: Page): Promise<Locator> {
@@ -267,6 +297,89 @@ test.describe("R9 on the Opponent Twin board", () => {
     });
     expectIndependentStockfishSearch(await readR9Audit(page));
 
+    const originalGame = await readPlayedGameSnapshot(page);
+    expect(originalGame.activeColor).toBe("White");
+    expect(originalGame.turn).toBe("awaiting_human_move");
+    expect(originalGame.moves).toMatch(/1\s+e4\s+e5/);
+
+    const compareStyles = page.getByRole("button", {
+      name: "Compare R9 styles",
+      exact: true,
+    });
+    await expect(compareStyles).toBeVisible();
+    const beforeProfileA = (await readR9Audit(page)).results.length;
+    await compareStyles.click();
+
+    const profileA = page.getByRole("radio", { name: "Profile A", exact: true });
+    const profileB = page.getByRole("radio", { name: "Profile B", exact: true });
+    await expect
+      .poll(() => moves.innerText())
+      .toMatch(/Qf6\+/);
+    await expect(page.locator('[data-decision-source="r9"]')).toBeVisible();
+    let currentAudit = await readR9Audit(page);
+    expect(
+      currentAudit.results.length,
+      "profile A produced a result after entering the style comparison",
+    ).toBeGreaterThan(beforeProfileA);
+    const proofA = proofFor(currentAudit, "A", "Qf6+", beforeProfileA);
+    await expectVisibleMateProof(page);
+    const initialStyleDecision = page.locator('[data-decision-source="r9"]');
+    await expect(profileA).toHaveAttribute("aria-checked", "true");
+    await expect(initialStyleDecision.getByRole("button", { name: /^Stockfish · after Qf6\+/ }))
+      .toHaveAccessibleDescription(/Independent Stockfish evaluation after Qf6\+/);
+
+    const beforeProfileB = (await readR9Audit(page)).results.length;
+    await profileB.click();
+    await expect
+      .poll(() => moves.innerText())
+      .toMatch(/Qe4/);
+    await expect(profileB).toHaveAttribute("aria-checked", "true");
+    const profileBDecision = page.locator('[data-decision-source="r9"]');
+    await expect(profileBDecision).toContainText("Profile B");
+    await expect(profileBDecision.getByRole("button", { name: /^Stockfish · after Qe4/ }))
+      .toHaveAccessibleDescription(/Independent Stockfish evaluation after Qe4/);
+    currentAudit = await readR9Audit(page);
+    expect(currentAudit.results.length).toBeGreaterThan(beforeProfileB);
+    const proofB = proofFor(currentAudit, "B", "Qe4", beforeProfileB);
+    await expectVisibleMateProof(page);
+    expect(proofA.plies).toBe(proofB.plies);
+
+    await profileA.click();
+    await expect
+      .poll(() => moves.innerText())
+      .toMatch(/Qf6\+/);
+    await expect(profileA).toHaveAttribute("aria-checked", "true");
+    const beforeDefense = (await readR9Audit(page)).results.length;
+    await playMove(page, "f2", "g3");
+    await expect
+      .poll(() => moves.innerText())
+      .toMatch(/Kg3/);
+    await expect
+      .poll(() => moves.innerText())
+      .toMatch(/Ke3/);
+
+    const afterDefenseAudit = await readR9Audit(page);
+    const defenseProof = proofFor(
+      afterDefenseAudit,
+      "A",
+      "Ke3",
+      beforeDefense,
+      4,
+    );
+    expect(defenseProof.plies).toBeLessThan(proofA.plies);
+    await expectVisibleMateProof(page, 4, "Kg3");
+    const defendedDecision = page.locator('[data-decision-source="r9"]');
+    await expect(defendedDecision.getByRole("button", { name: /^Stockfish · after Ke3/ }))
+      .toHaveAccessibleDescription(/Independent Stockfish evaluation after Ke3/);
+
+    await page.getByRole("button", { name: "Back to my game", exact: true }).click();
+    await expect(moves).toHaveText(originalGame.moves, { useInnerText: true });
+    expect(await readPlayedGameSnapshot(page)).toEqual(originalGame);
+    const restoredBookDecision = page.locator('[data-decision-source="opening_book"]');
+    await expect(restoredBookDecision).toBeVisible();
+    await expect(restoredBookDecision.getByRole("button", { name: /^Stockfish · after e5/ }))
+      .toHaveAccessibleDescription(/Independent Stockfish evaluation after e5/);
+
     await playMove(page, "a2", "a3");
     await expect
       .poll(() => moves.innerText())
@@ -327,69 +440,10 @@ test.describe("R9 on the Opponent Twin board", () => {
     );
     await assertR9AndStockfishLoaded(page, assetResponses);
 
-    const endgame = page.getByRole("button", { name: "R9 Endgame" });
-    await expect(endgame).toBeVisible();
-    const beforeProfileA = (await readR9Audit(page)).results.length;
-    await endgame.click();
-
-    const profileA = page.getByRole("radio", { name: "Profile A", exact: true });
-    const profileB = page.getByRole("radio", { name: "Profile B", exact: true });
-    await expect
-      .poll(() => moves.innerText())
-      .toMatch(/Qf6\+/);
     await expect(page.locator('[data-decision-source="r9"]')).toBeVisible();
-    let currentAudit = await readR9Audit(page);
-    expect(
-      currentAudit.results.length,
-      "profile A produced a result after entering the showcase position",
-    ).toBeGreaterThan(beforeProfileA);
-    const proofA = proofFor(currentAudit, "A", "Qf6+", beforeProfileA);
-    await expectVisibleMateProof(page);
-
-    await page.getByRole("radio", { name: "Free Board" }).click();
-    const main = page.locator("main");
-    const stockfishCard = main
-      .locator("section")
-      .filter({ has: page.getByRole("heading", { name: "Best Moves", exact: true }) });
-    await expect(stockfishCard.getByTitle(/^Play /).first()).toBeVisible({ timeout: 60_000 });
-    await expect(stockfishCard.getByText(/^Depth \d+$/)).toBeVisible({ timeout: 60_000 });
-    await page.getByRole("radio", { name: "Play Agent" }).click();
-    await expect
-      .poll(() => moves.innerText())
-      .toMatch(/Qf6\+/);
-    await expect(profileA).toHaveAttribute(
-      "aria-checked",
-      "true",
-    );
-
-    const beforeProfileB = (await readR9Audit(page)).results.length;
-    await profileB.click();
-    await expect
-      .poll(() => moves.innerText())
-      .toMatch(/Qe4/);
-    await expect(page.locator('[data-decision-source="r9"]')).toBeVisible();
-    currentAudit = await readR9Audit(page);
-    expect(currentAudit.results.length).toBeGreaterThan(beforeProfileB);
-    const proofB = proofFor(currentAudit, "B", "Qe4", beforeProfileB);
-    await expectVisibleMateProof(page);
-    expect(proofA.plies).toBe(proofB.plies);
     console.info(
-      `R9 endgame acceptance: profile A Qf6+ and profile B Qe4 each prove mate in five at ${proofA.plies} plies.`,
+      `R9 endgame acceptance: profile A Qf6+ and profile B Qe4 each prove mate in five at ${proofA.plies} plies. Profile A answered the legal Kg3 defense with Ke3.`,
     );
-
-    await profileA.click();
-    await expect
-      .poll(() => moves.innerText())
-      .toMatch(/Qf6\+/);
-    await playMove(page, "f2", "g3");
-    await expect
-      .poll(() => moves.innerText())
-      .toMatch(/Kg3/);
-    await expect
-      .poll(() => moves.innerText())
-      .toMatch(/Ke3/);
-
-    await expect(page.locator('[data-decision-source="r9"]')).toBeVisible();
     expectNoGenerativeAiRequests(blockedExternal);
   });
 
@@ -551,14 +605,14 @@ test.describe("R9 on the Opponent Twin board", () => {
     await expect(page.locator('[data-play-state="awaiting_human_move"]')).toBeVisible();
     await expect(page.getByRole("img", { name: "White to move" })).toBeVisible();
 
-    await page.getByRole("button", { name: "R9 Endgame" }).click();
+    await page.getByRole("button", { name: "Compare R9 styles", exact: true }).click();
     await expect
       .poll(() => moveList(page).then((moves) => moves.innerText()))
       .toMatch(/Qf6\+/);
     await expect(page.locator('[data-decision-source="r9"]')).toBeVisible();
     const unavailableStockfish = page
       .locator('[data-decision-source="r9"]')
-      .getByRole("button", { name: "Stockfish unavailable", exact: true });
+      .getByRole("button", { name: /^Stockfish · unavailable after Qf6\+$/ });
     await expect(unavailableStockfish).toBeVisible({ timeout: 30_000 });
     await expect(unavailableStockfish).toHaveAccessibleDescription(
       /Independent Stockfish analysis is unavailable for the position after Qf6\+\. R9 still chose the move locally\./,
@@ -577,5 +631,92 @@ test.describe("R9 on the Opponent Twin board", () => {
       ),
       "R9 returned its exact endgame proof with Stockfish assets blocked",
     ).toBe(true);
+  });
+
+  test("keyboard play and Coach remain accessible without horizontal overflow at desktop and mobile widths", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    const applicationOrigin = new URL(baseURL ?? "http://localhost:4181").origin;
+    const blockedExternal = await blockExternalRequests(context, applicationOrigin);
+    const viewports = [
+      { width: 1440, height: 900 },
+      { width: 390, height: 844 },
+      { width: 320, height: 568 },
+    ];
+
+    for (const viewport of viewports) {
+      await page.setViewportSize(viewport);
+      await page.goto("/");
+      await page.evaluate(() => localStorage.clear());
+      await page.reload();
+      await enterPlay(page);
+      await importTwin(page);
+
+      const liveCoach = page.getByRole("switch", { name: "Live Coach" });
+      if ((await liveCoach.getAttribute("aria-checked")) === "true") {
+        await liveCoach.click();
+      }
+
+      await playMoveByKeyboard(page, "e2", "e4");
+      const moves = await moveList(page);
+      await expect
+        .poll(() => moves.innerText())
+        .toMatch(/1\s+e4\s+e5/);
+      await expect(page.locator('[data-decision-source="opening_book"]')).toBeVisible();
+
+      const coachCard = page.locator("section[data-feedback-state]");
+      await expect(coachCard).toHaveAttribute("data-feedback-state", "graded", {
+        timeout: 60_000,
+      });
+      const coachHeading = coachCard.getByRole("heading", { name: "Coach", exact: true });
+      if (viewport.width <= 390) {
+        const colorGroup = page.getByRole("radiogroup", { name: "Play as" });
+        for (const color of ["White", "Black"]) {
+          const target = await colorGroup.getByRole("radio", { name: color }).boundingBox();
+          expect(target?.width, `${color} target width at ${viewport.width}px`).toBeGreaterThanOrEqual(44);
+          expect(target?.height, `${color} target height at ${viewport.width}px`).toBeGreaterThanOrEqual(44);
+        }
+
+        const coachJump = page.getByRole("button", { name: "Jump to Coach", exact: true });
+        await expect(coachJump).toBeVisible();
+        await coachJump.focus();
+        await coachJump.press("Enter");
+        await expect(coachHeading).toBeFocused();
+        await expect
+          .poll(() =>
+            coachHeading.evaluate((heading) => {
+              const bounds = heading.getBoundingClientRect();
+              return bounds.top >= 0 && bounds.top < window.innerHeight;
+            }),
+          )
+          .toBe(true);
+      } else {
+        await coachHeading.scrollIntoViewIfNeeded();
+      }
+      await expect(coachCard.getByRole("button", { name: "Explain my move" })).toBeVisible();
+      const layout = await page.evaluate(() => ({
+        viewportWidth: window.innerWidth,
+        documentWidth: document.documentElement.scrollWidth,
+        bodyWidth: document.body.scrollWidth,
+        boardSquares: [...document.querySelectorAll<HTMLElement>("[data-square]")].map((square) => {
+          const bounds = square.getBoundingClientRect();
+          return { left: bounds.left, right: bounds.right };
+        }),
+      }));
+      expect(layout.documentWidth, `document overflow at ${viewport.width}px`).toBeLessThanOrEqual(
+        layout.viewportWidth,
+      );
+      expect(layout.bodyWidth, `body overflow at ${viewport.width}px`).toBeLessThanOrEqual(
+        layout.viewportWidth,
+      );
+      expect(
+        layout.boardSquares.every((square) => square.left >= 0 && square.right <= layout.viewportWidth),
+        `all board squares fit at ${viewport.width}px`,
+      ).toBe(true);
+    }
+
+    expectNoGenerativeAiRequests(blockedExternal);
   });
 });

@@ -29,7 +29,7 @@
 2. Go to **Play → Play Agent → Change / Clone → Clone Player**.
 3. Choose **Chess.com**, **Lichess**, or **Paste PGN**. For an instant offline demo, select **Use example game**. To use the included PGNs, paste the [short opening sample](./examples/opponent-twin.pgn) or the [Twin and endgame sample](./examples/opponent-twin-endgame.pgn). Select a player and the games you want their Twin to learn from.
 4. Start the game. Against the included fictional Twin, play **1.e4** to recall **1…e5**. Play **2.a3** to step outside its recorded opening and see R9 calculate a fresh reply.
-5. Open **R9 endgame** to switch between profiles A and B. One starts with **Qf6+**, the other with **Qe4**. Both force mate in five. Pick a defense yourself and watch R9 respond.
+5. Open **Compare R9 styles** to switch between profiles A and B. One starts with **Qf6+**, the other with **Qe4**. Both force mate in five. Defend as Black, then return to your own game with its moves intact.
 6. Make a move and choose **Explain my move**. When a model answers, Grounded Chess labels its source on the coach card. Stockfish's evaluation remains separately visible.
 
 The full example game supplies 13 eligible endgame decisions for Blair as Black and 14 for Ava as White.
@@ -50,7 +50,7 @@ A separate Stockfish 19 Lite worker evaluates positions and grades the human pla
 
 ### Play, review, train
 
-Play an imported Twin, ask **Scout Opponent** for a checked summary of the player's openings and style, review key positions from a finished game, and turn mistakes into spaced-repetition drills. The **R9 Endgame** action starts the A/B profile comparison directly on the main board. See the [feature guide](./docs/FEATURES.md) and [hybrid AI architecture](./docs/ARCHITECTURE.md).
+Play an imported Twin, ask **Scout Opponent** for a checked summary of the player's openings and style, review key positions from a finished game, and turn mistakes into spaced-repetition drills. The **Compare R9 styles** action starts the A/B profile comparison directly on the main board. See the [feature guide](./docs/FEATURES.md) and [hybrid AI architecture](./docs/ARCHITECTURE.md).
 
 ## Measurements
 

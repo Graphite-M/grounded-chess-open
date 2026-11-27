@@ -1,44 +1,52 @@
-<h1 align="center">Grounded Chess</h1>
+<h1 align="center"><img src="./docs/media/grounded-chess.svg" alt="Grounded Chess — LEM Chess Lite R9 and Opponent Twin" width="100%" /></h1>
 
-<p align="center">An Opponent Twin built from Chess.com, Lichess, or PGN games, with LEM Chess Lite R9 choosing moves beyond the recorded openings. Stockfish checks the board and Gemini offers a lesson based on that analysis.</p>
+<p align="center">Play the opening moves a player chose in real games. Take a different line and face R9, running in your browser.</p>
 
 <p align="center">
-  <a href="https://grounded-chess-hybrid.web.app/"><img src="./docs/media/open-live-demo.svg" alt="Open the live Grounded Chess demo" width="190" height="44" /></a>
-  &nbsp;
-  <a href="https://github.com/Graphite-M/grounded-chess"><img src="./docs/media/view-source.svg" alt="Browse the public source repository" width="194" height="44" /></a>
+  <a href="https://grounded-chess-hybrid.web.app/"><img src="./docs/media/open-live-demo.svg" width="190" height="44" alt="Open live demo" /></a>
+  <a href="./apps/web"><img src="./docs/media/view-source.svg" width="194" height="44" alt="Browse public source" /></a>
 </p>
 
-<p align="center"><a href="#try-it-in-three-minutes">Demo</a> · <a href="#how-it-works">How it works</a> · <a href="#capabilities">Capabilities</a> · <a href="#measurements">Measurements</a> · <a href="#run-locally">Run locally</a> · <a href="#privacy-and-security">Privacy and security</a> · <a href="#licenses">Licenses</a></p>
+<p align="center">
+  <a href="#try-it-in-three-minutes"><img src="./docs/media/nav-walkthrough.svg" width="132" height="32" alt="Walkthrough" /></a>
+  <a href="#lem-chess-lite-r9"><img src="./docs/media/nav-engine.svg" width="94" height="32" alt="Engine" /></a>
+  <a href="#measurements"><img src="./docs/media/nav-results.svg" width="99" height="32" alt="Results" /></a>
+  <a href="#run-locally"><img src="./docs/media/nav-setup.svg" width="88" height="32" alt="Setup" /></a>
+</p>
 
-<a href="https://grounded-chess-hybrid.web.app/"><img src="./docs/media/grounded-chess-r9-twin.webp" alt="Grounded Chess running a profile-specific R9 endgame, showing the move list, Stockfish’s independent evaluation, and a Gemini Nano coaching lesson." width="100%" /></a>
-
----
-
-## How it works
-
-| Step | What you see |
-| --- | --- |
-| **Choose an opponent** | Select public games from Chess.com or Lichess, import a PGN, or load the included fictional game. Choose which imported games and which player's side to use. |
-| **Play their Twin** | The Twin recalls the opponent's recorded choice in a matching opening position. The board identifies a remembered reply. |
-| **See R9 take over** | Outside the book, the LEM Chess Lite R9 searches and chooses locally in the browser. The board labels R9's move and keeps it separate from the Twin's recalled moves. |
-| **Check and understand** | Stockfish independently evaluates the position. Ask the coach for a lesson, then read whether the answer came from Gemini on device, Gemini in the cloud, or the deterministic offline coach. |
+<a href="https://grounded-chess-hybrid.web.app/"><img src="./docs/media/grounded-chess-r9-twin.webp" alt="The main board in the R9 endgame demo, with a move list, an independent Stockfish evaluation and a Gemini Nano coaching lesson." width="100%" /></a>
 
 ## Try it in three minutes
 
-1. Open [Grounded Chess](https://grounded-chess-hybrid.web.app/).
-2. Go to **Play → Play Agent → Change / Clone → Clone Player**.
-3. Choose **Chess.com**, **Lichess**, or **Paste PGN**. For an instant offline demo, select **Use example game**. To use the included PGNs, paste the [short opening sample](./examples/opponent-twin.pgn) or the [Twin and endgame sample](./examples/opponent-twin-endgame.pgn). Select a player and the games you want their Twin to learn from.
-4. Start the game. Against the included fictional Twin, play **1.e4** to recall **1…e5**. Play **2.a3** to step outside its recorded opening and see R9 calculate a fresh reply.
-5. Open **Compare R9 styles** to switch between profiles A and B. One starts with **Qf6+**, the other with **Qe4**. Both force mate in five. Defend as Black, then return to your own game with its moves intact.
-6. Make a move and choose **Explain my move**. When a model answers, Grounded Chess labels its source on the coach card. Stockfish's evaluation remains separately visible.
+Open the demo and choose **Change / Clone → Clone Player**. You can try all three imports without signing in.
 
-The full example game supplies 13 eligible endgame decisions for Blair as Black and 14 for Ava as White.
+| Import | At the board |
+| --- | --- |
+| **Chess.com** | Enter a public username, request recent games, select the games to include, then choose **Create Twin → Play**. |
+| **Lichess** | Choose **Lichess** and follow the same steps using a public Lichess username. |
+| **Paste PGN** | Paste the [fictional sample game](./examples/opponent-twin-endgame.pgn), select **Blair Example**, then **Clone Player → Play**. **Upload .pgn** and **Use example game** are also available. |
+
+**Try the handoff yourself.** With Blair playing Black, play **1.e4**. The Twin repeats **1…e5**, and the board shows how many imported games contained that reply. The sample continues **2.Nf3**. Play **2.a3** instead. R9 searches the new position and the board shows its name beside the reply.
+
+| After 1.e4 · the Twin remembers | After 2.a3 · R9 searches |
+| --- | --- |
+| ![Match panel showing e5 from the opening book in one of one game](./docs/media/twin-book.webp) | ![Match panel showing Nf6 chosen by R9 after a3, with the Stockfish check shown separately](./docs/media/twin-r9.webp) |
+
+**Compare two endgame styles.** Choose **Compare R9 styles** on the main board. From the same position, profile A plays **Qf6+** and profile B plays **Qe4**. Both force mate in five. Defend as Black, then return to your own game.
+
+## How it works
+
+| On the board | Who makes the decision |
+| --- | --- |
+| A familiar opening position | The Twin chooses a move recorded for that player and color. The opening-book label shows the supporting game count. |
+| A position beyond the repertoire | LEM Chess Lite R9 searches locally and chooses the reply. |
+| A move you want to understand | Stockfish checks the position independently. Select **Explain my move** for a lesson. Its label identifies on-device Gemini, cloud Gemini, or the rules-based offline coach. |
 
 ## Capabilities
 
 ### Opponent Twin
 
-Import games from Chess.com or Lichess, upload or paste PGN, choose individual games, and choose which player's decisions to fit. The style model learns from selected choices in eligible positions. A Twin brings a book of observed opening moves into the same game where the browser engine answers unfamiliar positions.
+Select individual games when importing from Chess.com or Lichess. For a pasted or uploaded PGN, choose the player whose decisions to learn. The full fictional sample contains 13 eligible endgame decisions for Blair as Black and 14 for Ava as White. The style model learns from selected choices in eligible positions. A Twin brings a book of observed opening moves into the same game where the browser engine answers unfamiliar positions.
 
 ### LEM Chess Lite R9
 
@@ -109,4 +117,4 @@ For your own deployment, configure Firebase and App Check using the [development
 
 Grounded Chess, the original R9 code, the LEM network weights, and the R9 proof-table generator are licensed under Apache-2.0. The opening-rehearsal study used the CC0 Lichess Open Database. Third-party components retain their own licenses. The R9 search includes MIT-licensed Hobbes 3.0 code. The bundled Stockfish 19 Lite WebAssembly is licensed under GPLv3. Its corresponding source information and license are in [STOCKFISH_LICENSE.txt](./STOCKFISH_LICENSE.txt). Component notices are collected in [NOTICE](./NOTICE), and the full Apache license is in [LICENSE](./LICENSE).
 
-<p align="center"><a href="https://grounded-chess-hybrid.web.app/"><img src="./docs/media/open-live-demo.svg" alt="Open the live Grounded Chess demo" width="190" height="44" /></a> &nbsp; <a href="https://github.com/Graphite-M/grounded-chess"><img src="./docs/media/view-source.svg" alt="Browse the public source repository" width="194" height="44" /></a></p>
+<p align="center"><a href="https://grounded-chess-hybrid.web.app/">Play Grounded Chess</a> · <a href="./docs/ARCHITECTURE.md">Architecture</a> · <a href="#privacy-and-security">Privacy and security</a> · <a href="#licenses">Licenses</a></p>

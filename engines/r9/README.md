@@ -2,6 +2,8 @@
 
 This folder contains the Rust source and exact evaluation network used by the R9 WebAssembly opponent, plus the generator for its endgame proof table. The main web app loads its R9 runtime files from `apps/web/public/r9/lem-chess-lite.wasm` and `apps/web/public/r9/tablice.bin`; this folder does not duplicate either runtime binary.
 
+The position-evaluation network was trained locally on an Apple GPU with PyTorch’s Metal Performance Shaders (MPS) backend. The training run produced the SHA-256 listed below for the bundled weights. Importing games into the web app fits the player's opening repertoire and style profile while keeping those weights fixed.
+
 ## Pinned inputs and outputs
 
 - Rust source and network: pinned by the rebuild hashes below.

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="220" viewBox="0 0 1080 220" role="img" aria-labelledby="title description">
+  <title id="title">Grounded Chess</title>
+  <desc id="description">LEM Chess Lite R9 and Opponent Twin. A dark rook on a warm ivory and ochre chessboard.</desc>
+  <defs>
+    <pattern id="board" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="#e9d8b9"/><path d="M0 0h50v50H0zM50 50h50v50H50z" fill="#be9668"/></pattern>
+    <clipPath id="bounds"><rect width="1080" height="220" rx="18"/></clipPath>
+  </defs>
+  <g clip-path="url(#bounds)">
+    <rect width="1080" height="220" fill="#f3eee4"/>
+    <path d="M765 0h315v220H700z" fill="#cfba9e"/>
+    <path d="M775 0h305v220H710z" fill="url(#board)"/>
+    <text x="48" y="119" fill="#1d302c" font-family="Georgia, 'Times New Roman', serif" font-weight="bold" font-size="75" letter-spacing="-3">Grounded Chess</text>
+    <path d="M54 155h36" stroke="#387359" stroke-width="4"/>
+    <text x="106" y="160" fill="#304b40" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="600" letter-spacing="0.7">LEM Chess Lite R9  /  Opponent Twin</text>
+    <g transform="translate(786 -4) scale(2.86)" stroke="#20372f" stroke-linejoin="round">
+      <path d="M22 14h9v9h6v-9h7v9h6v-9h9v19l-9 6 3 22H27l3-22-8-6zM24 61h32l3 8H21z" fill="#244b3d" stroke-width="1.6"/>
+      <path d="M25 32h31M31 39h17M28 58h23" fill="none" stroke="#c5d6ba" stroke-width="1.5"/>
+    </g>
+  </g>
+</svg>

@@ -1,5 +1,9 @@
 # How closely does the Twin play like the imported player?
 
+The [independent replication](./TWIN-INDEPENDENT-REPLICATION.md) tests the two personalization comparisons in 12,192 later games from 254 new players. The correctly fitted profile beat the general model by 1.56 points. Its 0.08-point lead over a rating-matched partner was inconclusive.
+
+## Initial 40-player pilot
+
 Across 1,161 off-book positions from 40 held-out players, the personalized Twin matched the recorded move **499 times (42.98%)**. R9's first choice matched **450 times (38.76%)**. The gain was **4.22 percentage points**, with a 95% player-bootstrap interval of **+2.20 to +6.20**.
 
 | Move selector | Exact matches | Accuracy |
@@ -9,7 +13,7 @@ Across 1,161 off-book positions from 40 held-out players, the personalized Twin 
 | Same candidates with a different, similarly rated player's profile | 494 | 42.55% |
 | Same candidates with the correct player's profile | **499** | **42.98%** |
 
-Fitting the correct player added **1.03 points** over the general network (95% interval **−0.17 to +2.16**) and **0.43 points** over the other person's profile (**−0.26 to +1.21**). Both intervals include zero. The test supports a gain over R9 alone. A larger independent sample is needed to establish how much of that gain is specific to the individual. Accuracy here means predicting the actual human move. Engine strength or Elo would require a different test.
+Fitting the correct player added **1.03 points** over the general network (95% interval **−0.17 to +2.16**) and **0.43 points** over the other person's profile (**−0.26 to +1.21**). Both intervals include zero. The test supports a gain over R9 alone. This pilot left the individual contribution uncertain and motivated the independent replication above. Accuracy here means predicting the actual human move. Engine strength or Elo would require a different test.
 
 ## Try it on the board
 

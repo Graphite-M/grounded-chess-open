@@ -49,7 +49,7 @@ Open the demo and choose **Change / Clone → Clone Player**. You can try all th
 
 ### Opponent Twin
 
-Select individual games when importing from Chess.com or Lichess. For a pasted or uploaded PGN, choose the player whose decisions to learn. The full fictional sample contains 13 eligible endgame decisions for Blair as Black and 14 for Ava as White. The style model learns from selected choices in eligible positions. In the middlegame, 24 sampled decisions fit a 64-value network profile, and up to 384 sampled decisions fit additional preferences for pieces, squares and captures. Both steps run on device. Previously saved profiles still play. Reimport their games to fit the new preferences.
+Select individual games when importing from Chess.com or Lichess. For a pasted or uploaded PGN, choose the player whose decisions to learn. The full fictional sample contains 13 eligible endgame decisions for Blair as Black and 14 for Ava as White. The style model learns from selected choices in eligible positions. In the middlegame, up to 24 sampled decisions fit a 64-value network profile, and up to 384 sampled decisions fit additional preferences for pieces, squares and captures. Both steps run on device. Previously saved profiles still play. Reimport their games to fit the new preferences.
 
 ### LEM Chess Lite R9
 
@@ -65,9 +65,12 @@ Play an imported Twin, ask **Scout Opponent** for a checked summary of the playe
 
 ## Measurements
 
+Across **24,096 unseen middlegames from 502 different players**, the deployed Twin v2 predicted more human moves than the generic network in both months. Against a rating-matched partner’s profile, the correct profile gained 13 matches in April and lost 5 in July. Individual imitation outside the repertoire remains unconfirmed. [April results](./docs/TWIN-STYLE-V2.md) · [July results](./docs/TWIN-CONTEXT.md)
+
 | Experiment | Result | Scope |
 | --- | --- | --- |
-| **Off-book middlegame imitation** | Across **12,096 later games from 252 new players**, the revised Twin matched **45.11%** with the correct profile, **45.00%** with a rating-matched partner and **43.49%** with the general network. | Own versus partner **+0.11 points** (−0.21 to +0.42). Own versus the previous own profile **+0.03 points** (−0.24 to +0.29). [New matched-player study](./docs/TWIN-STYLE-V2.md) · [Previous release](./docs/TWIN-INDEPENDENT-REPLICATION.md) |
+| **Off-book middlegame imitation** | Across **12,096 later games from 252 new players**, the revised Twin matched **45.11%** with the correct profile, **45.00%** with a rating-matched partner and **43.49%** with the general network. | Own versus partner **+0.11 points** (−0.21 to +0.42). Own versus the previous own profile **+0.025 points** (−0.24 to +0.29). [New matched-player study](./docs/TWIN-STYLE-V2.md) · [Previous release](./docs/TWIN-INDEPENDENT-REPLICATION.md) |
+| **Position-context follow-up** | In **12,000** new July games, the contextual profile matched **45.425%**, the rating-matched partner **45.55%**, and the released Twin v2 with the correct profile **45.51%**. | The candidate missed the promotion criterion. The demo uses Twin v2. [Independent July study](./docs/TWIN-CONTEXT.md) |
 | **R9 move quality** | In a fresh sample of 16 positions from eight openings, mean loss against Stockfish depth 12 was **47, 32, 13, and 8 centipawns** for Beginner, Casual, Club, and Strong. All settings requested the same 100 ms search. | A small, synthetic position sample, not an Elo rating. The full method, timings, and uncertainty are in [R9 difficulty results](./docs/R9-DIFFICULTY.md). |
 | **Earlier R9 match against full Stockfish 19** | 11 wins, 107 draws, 202 losses at 100 ms per move (**64.5/320 points**). | The earlier R9 binary shared the demo’s evaluation weights. Its match-specific deficit was **239 Elo** (95% interval 213–267). The deployed Twin has no measured tournament rating. [Match conditions and build identity](./docs/R9-DIFFICULTY.md#full-game-strength-reference) |
 | **R9 search time** | For those 16 positions, median was **100.3 ms**, p95 **101.6 ms**, and maximum **102.8 ms**. | Eleven of sixteen calls exceeded 100 ms wall time. |

@@ -1,5 +1,7 @@
 # How much does the revised Twin learn about the individual player?
 
+A further [July experiment on position context](./TWIN-CONTEXT.md) compares the next candidate with this release on different players.
+
 In **12,096 unseen off-book middlegames**, the revised Twin predicted the player’s actual move **45.11%** of the time. The same model with a rating-matched partner’s profile scored **45.00%**. The previous version with the correct player scored **45.08%**.
 
 | Selector | Exact matches | Accuracy |
@@ -16,12 +18,11 @@ In **12,096 unseen off-book middlegames**, the revised Twin predicted the player
 | Revised own profile compared with | Net extra matches | Difference in percentage points | Simultaneous interval |
 | --- | ---: | ---: | ---: |
 | Revised partner profile | +13 | +0.11 | −0.21 to +0.42 |
-| Previous own profile | +3 | +0.03 | −0.24 to +0.29 |
+| Previous own profile | +3 | +0.025 | −0.24 to +0.29 |
 
 Intervals use 20,000 bootstrap resamples of whole rating-matched pairs. The two primary comparisons each use a 97.5% interval for a 95% family-wise target. [Public anonymous pair counts](./data/twin-style-201604.csv)
 
-The interval crosses zero for the individual-player advantage over the matched partner. The difference is inconclusive on this sample.
-The interval crosses zero for the accuracy gain over the previous own profile. The difference is inconclusive on this sample.
+Both intervals include zero. This sample leaves the individual-player advantage and the gain over the previous own profile unresolved.
 
 Within the 126 matched pairs, the correct revised profile scored higher in 45, tied in 42, and scored lower in 39. Each pair contributes 96 predictions across both players.
 

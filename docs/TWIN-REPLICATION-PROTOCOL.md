@@ -1,0 +1,17 @@
+# Independent replication protocol
+
+Freeze the comparison before fitting a profile or scoring any move. The released app and model are from commit `16ccfa5002455cb51144d026dd6333803132f10b`. The question is whether the correct profile predicts actual off-book middlegame moves more often than **both** the general model and a different person's profile matched on rating.
+
+## Cohort and split
+
+Use the January 2016 rated standard [Lichess archive](https://database.lichess.org/standard/lichess_db_standard_rated_2016-01.pgn.zst). Use January UTC dates, ordinary rated blitz or rapid games ending normally or on time, standard starting positions, recorded ratings and accounts without a bot title. Retain games with exactly one player in the target hash group. The trainer discarded every game with either player's lowercase UTF-8 FNV-1a 64-bit hash modulo 20 equal to 1 or 2. Select only from those residues and exclude both original development and test residues modulo 2000 (1 and 2). This excludes entire sets of accounts, independently of how they play. Check selected hashes against the original training roster and former development/test rosters before running inference.
+
+- Fit only on the last 30 qualifying games through January 15 UTC. Use the released browser procedure with 24 evenly spaced player decisions and rating measured in those games. Keep all their board keys to exclude familiar positions.
+- Test on **48 different games per player** from January 16 onward. Order games by a fixed SHA-256 of the game ID, and pick the first 48 that qualify. In each take one deterministically hashed position from that player's decisions at plies 25–60, with more than eight pieces. Exclude positions seen in the fit games and repeated test positions for that player. Positions retain the actual turn, castling, clocks in the FEN and previous moves. The policy gets the browser's untimed rating context.
+- Order accounts by a salted SHA-256 of their hash and take the first 256 with enough usable games and fitting positions, or the available cohort if smaller. Sort by the earlier mean rating, pair adjacent players, and drop pairs separated by more than 50 rating points and any unmatched player. Swap profiles within each retained pair. Each game belongs to exactly one target player. No account selection or stopping rule depends on predictions.
+
+## Scoring and decision rule
+
+Run the released 100 ms R9 search, shortlist, frozen shared weights, local fitting algorithm, and top-choice selector. Generate one list of candidates per position for all arms. Score the R9 root choice, the generic starting vector, the player's own vector, and the partner's fitted vector. The rating and board inputs always belong to the target. A single candidate counts in the denominator for all methods. Primary outcome is exact top-one move agreement including promotion. R9 accuracy, candidate coverage and how often ranking is possible are descriptive.
+
+For the two primary contrasts (own minus general and own minus partner), calculate paired accuracy differences across **all** positions. Resample whole matched pairs with replacement 20,000 times, seed 20160127. Report ordinary 95% intervals and simultaneous intervals using two-sided 97.5% percentile intervals for each contrast (Bonferroni, family-wise 95%). Call the advantage over both supported only if both simultaneous lower bounds exceed zero. Publish counts, intervals and an aggregate per-pair audit file regardless of outcome. The January cohort is analyzed separately from the original 40-player pilot.

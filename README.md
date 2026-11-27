@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://grounded-chess-hybrid.web.app/"><img src="./docs/media/open-live-demo.svg" width="190" height="44" alt="Open live demo" /></a>
-  <a href="./apps/web"><img src="./docs/media/view-source.svg" width="194" height="44" alt="Browse public source" /></a>
+  <a href="./apps/web"><img src="./docs/media/view-source.svg" width="194" height="44" alt="Browse source" /></a>
 </p>
 
 <p align="center">

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="194" height="44" viewBox="0 0 194 44" role="img" aria-labelledby="title">
-  <title id="title">Browse public source</title>
+  <title id="title">Browse source</title>
   <rect x="0.5" y="0.5" width="193" height="43" rx="10" fill="#25262a" stroke="#4a4c52"/>
   <path d="m31 15-7 7 7 7m8-14 7 7-7 7" fill="none" stroke="#c8c9cc" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="57" y="27" fill="#f2f3f5" font-family="Arial, sans-serif" font-size="14" font-weight="600">Browse public source</text>
+  <text x="57" y="27" fill="#f2f3f5" font-family="Arial, sans-serif" font-size="14" font-weight="600">Browse source</text>
 </svg>

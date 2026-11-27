@@ -192,6 +192,7 @@ export function decisionLabel(
     if (decision.r9Profile === "A" || decision.r9Profile === "B") {
       return `R9 · Profile ${decision.r9Profile}`;
     }
+    if (decision.policyCandidates) return "R9 · Player style";
     if (decision.r9Proof && decision.r9Profile === "Personal") {
       return "R9 · Personal fit";
     }

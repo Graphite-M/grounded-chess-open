@@ -109,3 +109,10 @@ Built web and extension distributions include a NOTICE with their applicable
 attributions and the required third-party license texts under their public/
 directories. The Stockfish notice and GPL text travel beside each engine
 copy.
+
+TensorFlow.js 4.22.0 and its WASM backend
+The browser executes the shared human move model with TensorFlow.js.
+TensorFlow.js is available under Apache-2.0. The distribution includes
+its upstream license and notices for XNNPACK and dependencies in
+licenses/TensorFlow-js-and-WASM.txt under the web public directory.
+The first-party shared move weights are distributed under Apache-2.0.

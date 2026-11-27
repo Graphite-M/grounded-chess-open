@@ -1,0 +1,302 @@
+{
+  "piece_embedding.weight": [
+    13,
+    160
+  ],
+  "square_embedding.weight": [
+    64,
+    160
+  ],
+  "history_embedding.weight": [
+    16,
+    160
+  ],
+  "ep_embedding.weight": [
+    2,
+    160
+  ],
+  "context_mlp.0.weight": [
+    12,
+    160
+  ],
+  "context_mlp.0.bias": [
+    160
+  ],
+  "context_mlp.2.weight": [
+    160,
+    160
+  ],
+  "context_mlp.2.bias": [
+    160
+  ],
+  "unknown": [
+    64
+  ],
+  "player_projection.weight": [
+    64,
+    160
+  ],
+  "player_projection.bias": [
+    160
+  ],
+  "blocks.0.norm1.weight": [
+    160
+  ],
+  "blocks.0.norm1.bias": [
+    160
+  ],
+  "blocks.0.qkv.weight": [
+    160,
+    480
+  ],
+  "blocks.0.qkv.bias": [
+    480
+  ],
+  "blocks.0.proj.weight": [
+    160,
+    160
+  ],
+  "blocks.0.proj.bias": [
+    160
+  ],
+  "blocks.0.norm2.weight": [
+    160
+  ],
+  "blocks.0.norm2.bias": [
+    160
+  ],
+  "blocks.0.fc1.weight": [
+    160,
+    640
+  ],
+  "blocks.0.fc1.bias": [
+    640
+  ],
+  "blocks.0.fc2.weight": [
+    640,
+    160
+  ],
+  "blocks.0.fc2.bias": [
+    160
+  ],
+  "blocks.1.norm1.weight": [
+    160
+  ],
+  "blocks.1.norm1.bias": [
+    160
+  ],
+  "blocks.1.qkv.weight": [
+    160,
+    480
+  ],
+  "blocks.1.qkv.bias": [
+    480
+  ],
+  "blocks.1.proj.weight": [
+    160,
+    160
+  ],
+  "blocks.1.proj.bias": [
+    160
+  ],
+  "blocks.1.norm2.weight": [
+    160
+  ],
+  "blocks.1.norm2.bias": [
+    160
+  ],
+  "blocks.1.fc1.weight": [
+    160,
+    640
+  ],
+  "blocks.1.fc1.bias": [
+    640
+  ],
+  "blocks.1.fc2.weight": [
+    640,
+    160
+  ],
+  "blocks.1.fc2.bias": [
+    160
+  ],
+  "blocks.2.norm1.weight": [
+    160
+  ],
+  "blocks.2.norm1.bias": [
+    160
+  ],
+  "blocks.2.qkv.weight": [
+    160,
+    480
+  ],
+  "blocks.2.qkv.bias": [
+    480
+  ],
+  "blocks.2.proj.weight": [
+    160,
+    160
+  ],
+  "blocks.2.proj.bias": [
+    160
+  ],
+  "blocks.2.norm2.weight": [
+    160
+  ],
+  "blocks.2.norm2.bias": [
+    160
+  ],
+  "blocks.2.fc1.weight": [
+    160,
+    640
+  ],
+  "blocks.2.fc1.bias": [
+    640
+  ],
+  "blocks.2.fc2.weight": [
+    640,
+    160
+  ],
+  "blocks.2.fc2.bias": [
+    160
+  ],
+  "blocks.3.norm1.weight": [
+    160
+  ],
+  "blocks.3.norm1.bias": [
+    160
+  ],
+  "blocks.3.qkv.weight": [
+    160,
+    480
+  ],
+  "blocks.3.qkv.bias": [
+    480
+  ],
+  "blocks.3.proj.weight": [
+    160,
+    160
+  ],
+  "blocks.3.proj.bias": [
+    160
+  ],
+  "blocks.3.norm2.weight": [
+    160
+  ],
+  "blocks.3.norm2.bias": [
+    160
+  ],
+  "blocks.3.fc1.weight": [
+    160,
+    640
+  ],
+  "blocks.3.fc1.bias": [
+    640
+  ],
+  "blocks.3.fc2.weight": [
+    640,
+    160
+  ],
+  "blocks.3.fc2.bias": [
+    160
+  ],
+  "blocks.4.norm1.weight": [
+    160
+  ],
+  "blocks.4.norm1.bias": [
+    160
+  ],
+  "blocks.4.qkv.weight": [
+    160,
+    480
+  ],
+  "blocks.4.qkv.bias": [
+    480
+  ],
+  "blocks.4.proj.weight": [
+    160,
+    160
+  ],
+  "blocks.4.proj.bias": [
+    160
+  ],
+  "blocks.4.norm2.weight": [
+    160
+  ],
+  "blocks.4.norm2.bias": [
+    160
+  ],
+  "blocks.4.fc1.weight": [
+    160,
+    640
+  ],
+  "blocks.4.fc1.bias": [
+    640
+  ],
+  "blocks.4.fc2.weight": [
+    640,
+    160
+  ],
+  "blocks.4.fc2.bias": [
+    160
+  ],
+  "blocks.5.norm1.weight": [
+    160
+  ],
+  "blocks.5.norm1.bias": [
+    160
+  ],
+  "blocks.5.qkv.weight": [
+    160,
+    480
+  ],
+  "blocks.5.qkv.bias": [
+    480
+  ],
+  "blocks.5.proj.weight": [
+    160,
+    160
+  ],
+  "blocks.5.proj.bias": [
+    160
+  ],
+  "blocks.5.norm2.weight": [
+    160
+  ],
+  "blocks.5.norm2.bias": [
+    160
+  ],
+  "blocks.5.fc1.weight": [
+    160,
+    640
+  ],
+  "blocks.5.fc1.bias": [
+    640
+  ],
+  "blocks.5.fc2.weight": [
+    640,
+    160
+  ],
+  "blocks.5.fc2.bias": [
+    160
+  ],
+  "final_norm.weight": [
+    160
+  ],
+  "final_norm.bias": [
+    160
+  ],
+  "query.weight": [
+    160,
+    64
+  ],
+  "query.bias": [
+    64
+  ],
+  "key.weight": [
+    160,
+    64
+  ],
+  "key.bias": [
+    64
+  ]
+}

@@ -1,6 +1,6 @@
 <h1 align="center"><img src="./docs/media/grounded-chess.svg" alt="Grounded Chess — LEM Chess Lite R9 and Opponent Twin" width="100%" /></h1>
 
-<p align="center">Play the opening moves a player chose in real games. Take a different line and face R9, running in your browser.</p>
+<p align="center">Play the opening moves a player chose in real games. Leave the repertoire and the Twin can choose among R9’s strong middlegame moves using a model fitted to that player.</p>
 
 <p align="center">
   <a href="https://grounded-chess-hybrid.web.app/"><img src="./docs/media/open-live-demo.svg" width="190" height="44" alt="Open live demo" /></a>
@@ -28,9 +28,11 @@ Open the demo and choose **Change / Clone → Clone Player**. You can try all th
 
 **Try the handoff yourself.** With Blair playing Black, play **1.e4**. The Twin repeats **1…e5**, and the board shows how many imported games contained that reply. The sample continues **2.Nf3**. Play **2.a3** instead. R9 searches the new position and the board shows its name beside the reply.
 
-| After 1.e4 · the Twin remembers | After 2.a3 · R9 searches |
-| --- | --- |
-| ![Match panel showing e5 from the opening book in one of one game](./docs/media/twin-book.webp) | ![Match panel showing Nf6 chosen by R9 after a3, with the Stockfish check shown separately](./docs/media/twin-r9.webp) |
+| After 1.e4 · the Twin remembers | After 2.a3 · R9 searches | After 5.d3 · player style |
+| --- | --- | --- |
+| ![Match panel showing e5 from the opening book in one of one game](./docs/media/twin-book.webp) | ![Match panel showing Nf6 chosen by R9 after a3, with the Stockfish check shown separately](./docs/media/twin-r9.webp) | ![Live demo showing the fitted Twin playing d6 after d3](./docs/media/twin-middlegame.webp) |
+
+**Try the player’s middlegame style.** With a freshly imported Blair, follow **1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Bxc6 bxc6**, then play **5.d3**. Look for **R9 · Player style** beside the reply. Open the label to see how many moves R9 checked. [How the Twin chooses](./docs/TWIN-MIDDLEGAME.md)
 
 **Compare two endgame styles.** Choose **Compare R9 styles** on the main board. From the same position, profile A plays **Qf6+** and profile B plays **Qe4**. Both force mate in five. Defend as Black, then return to your own game.
 
@@ -39,14 +41,15 @@ Open the demo and choose **Change / Clone → Clone Player**. You can try all th
 | On the board | Who makes the decision |
 | --- | --- |
 | A familiar opening position | The Twin chooses a move recorded for that player and color. The opening-book label shows the supporting game count. |
-| A position beyond the repertoire | LEM Chess Lite R9 searches locally and chooses the reply. |
+| An unfamiliar middlegame | R9 finds strong candidates. The Colab-trained move model ranks them using a profile fitted to the imported player on your device. |
+| A forced line or supported three-piece ending | R9 handles the forced line. Its exact endgame tables and endgame style profile handle supported endings. |
 | A move you want to understand | Stockfish checks the position independently. Select **Explain my move** for a lesson. Its label identifies on-device Gemini, cloud Gemini, or the rules-based offline coach. |
 
 ## Capabilities
 
 ### Opponent Twin
 
-Select individual games when importing from Chess.com or Lichess. For a pasted or uploaded PGN, choose the player whose decisions to learn. The full fictional sample contains 13 eligible endgame decisions for Blair as Black and 14 for Ava as White. The style model learns from selected choices in eligible positions. A Twin brings a book of observed opening moves into the same game where the browser engine answers unfamiliar positions.
+Select individual games when importing from Chess.com or Lichess. For a pasted or uploaded PGN, choose the player whose decisions to learn. The full fictional sample contains 13 eligible endgame decisions for Blair as Black and 14 for Ava as White. The style model learns from selected choices in eligible positions. A separate 64-number profile personalizes the shared middlegame network. Reimport a previously saved Twin to fit its new profile.
 
 ### LEM Chess Lite R9
 
@@ -64,6 +67,7 @@ Play an imported Twin, ask **Scout Opponent** for a checked summary of the playe
 
 | Experiment | Result | Scope |
 | --- | --- | --- |
+| **Off-book middlegame imitation** | In 1,161 positions from 40 held-out players, the personalized Twin matched **42.98%** of played moves, versus **38.76%** for R9 alone. | The gain over the general model was **1.03 points** (95% interval **−0.17 to +2.16**). [Method and four-way comparison](./docs/TWIN-MIDDLEGAME.md) |
 | **R9 move quality** | In a fresh sample of 16 positions from eight openings, mean loss against Stockfish depth 12 was **47, 32, 13, and 8 centipawns** for Beginner, Casual, Club, and Strong. All settings requested the same 100 ms search. | A small, synthetic position sample, not an Elo rating. The full method, timings, and uncertainty are in [R9 difficulty results](./docs/R9-DIFFICULTY.md). |
 | **R9 search time** | For those 16 positions, median was **100.3 ms**, p95 **101.6 ms**, and maximum **102.8 ms**. | Eleven of sixteen calls exceeded 100 ms wall time. |
 | **Opening rehearsal** | For 48 Lichess players, each personal book was fitted on 32 earlier blitz games and scored on that player's next 16 games (768 later games total). On positions where both books made a prediction, the personal book matched **798 of 919** choices; the pooled book matched **400 of 919**. Mean paired gain by player was **42.4 percentage points** (95% player-bootstrap interval **34.8–50.1**). | The selected positions covered 10.33% of later opening moves. The evaluation used the CC0 Lichess open game database; individual game records are not included here. |

@@ -1,3 +1,5 @@
+import type { PolicyInput, PolicyDecision } from "../policy/types";
+
 export type R9ProfileMode = "A" | "B" | "General" | "Off" | "Personal";
 
 export interface R9SearchRequest {
@@ -7,6 +9,7 @@ export interface R9SearchRequest {
   moves: readonly string[];
   mode?: R9ProfileMode;
   weights?: readonly number[];
+  policy?: PolicyInput;
   timeMs?: number;
   signal?: AbortSignal;
 }
@@ -49,6 +52,7 @@ export interface R9CompletedCandidate {
 export interface R9SearchResult {
   /** R9's unmodified final bestmove. */
   uci: string;
+  policy?: PolicyDecision;
   elapsedMs: number;
   mode: R9ProfileMode;
   proof?: R9Proof;
@@ -61,6 +65,7 @@ interface WorkerResultMessage {
   type: "result";
   id: number;
   lines: string[];
+  policy?: PolicyDecision;
   elapsedMs: number;
 }
 
@@ -234,6 +239,7 @@ export class R9Opponent {
     pending.resolve({
       uci,
       elapsedMs: message.elapsedMs,
+      policy: message.policy,
       mode,
       ...(proof ? { proof } : {}),
       ...(lastScore && scoreFromUciLine(lastScore)
@@ -303,6 +309,7 @@ export class R9Opponent {
         moves: [...request.moves],
         mode: request.mode ?? "General",
         weights: request.weights ? [...request.weights] : undefined,
+        policy: request.policy,
         timeMs: request.timeMs ?? MAX_THINK_TIME_MS,
       },
     });

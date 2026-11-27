@@ -243,6 +243,38 @@ async function assertR9AndStockfishLoaded(
 }
 
 test.describe("R9 on the Opponent Twin board", () => {
+  test("Colab policy selects an off-book middlegame reply for a PGN Twin", async ({ page }) => {
+    await auditR9(page);
+    await enterPlay(page);
+    await importTwin(page);
+    const book = page.locator('[data-decision-source="opening_book"]');
+    const moves = await moveList(page);
+    for (const [from, to, reply] of [
+      ["e2", "e4", "e5"],
+      ["g1", "f3", "Nc6"],
+      ["f1", "b5", "a6"],
+      ["b5", "c6", "bxc6"],
+    ]) {
+      await playMove(page, from, to);
+      await expect(moves).toContainText(reply);
+      await expect(book).toBeVisible();
+    }
+    await playMove(page, "d2", "d3");
+    await expect(page.locator('[data-decision-source="r9"]')).toContainText("R9 · Player style");
+    const { results, requests } = await readR9Audit(page);
+    const decision = results.map(item => item as {
+      policy?: { candidates: number; uci: string };
+    }).find(item => item.policy)?.policy;
+    expect(decision?.candidates).toBeGreaterThan(1);
+    const position = new Chess();
+    for (const move of ["e4", "e5", "Nf3", "Nc6", "Bb5", "a6", "Bxc6", "bxc6", "d3"]) position.move(move);
+    await expect(moves).toContainText(position.move(decision!.uci).san);
+    expect(requests.some(item => {
+      const input = (item as {request?: {policy?: {vector: number[]}}}).request?.policy;
+      return input?.vector.length === 64 && input.vector.every(Number.isFinite);
+    })).toBe(true);
+  });
+
   test("Twin plays its imported reply, R9 answers outside its book, and the endgame showcase keeps optimal distance", async ({
     page,
     context,

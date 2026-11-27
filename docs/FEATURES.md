@@ -2,7 +2,7 @@
 
 ## Play
 
-**Play Agent** lets you choose a practice agent, a built-in historical opponent, or a twin built from imported games. The Twin uses the chosen player’s opening book. R9 searches outside the book. In supported endgames a fitted profile can change the move while preserving its exact result and mate distance. The level controls choose a practice difficulty. A player’s imported rating describes their games.
+**Play Agent** lets you choose a practice agent, a built-in historical opponent, or a twin built from imported games. The Twin uses the chosen player’s opening book. R9 searches outside the book. In eligible middlegames a model fitted locally to the imported player can rank R9’s closely scored candidates. [Middlegame demo and measurements](./TWIN-MIDDLEGAME.md) In supported endgames a fitted profile can change the move while preserving its exact result and mate distance. The level controls choose a practice difficulty. A player’s imported rating describes their games.
 
 **Scout Opponent** summarizes openings and playing tendencies from the selected opponent's imported games or preset profile. Its answer shows whether it came from an on-device model, a cloud model, a saved answer, or the offline coach.
 

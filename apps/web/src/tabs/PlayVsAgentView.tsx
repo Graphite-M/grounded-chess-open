@@ -55,6 +55,7 @@ import {
 import { OpponentProfileCard } from "../components/OpponentProfileCard";
 import { HelpTip } from "../components/HelpTip";
 import { decisionHelp, twinTraitHelp } from "../help/helpText";
+import { isMiddlegame } from "../policy/encoding.mjs";
 import { useOpponentImport } from "../play/useOpponentImport";
 import {
   R9_THINK_TIME_MS,
@@ -460,6 +461,10 @@ export function PlayVsAgentView({ modeToggle }: { modeToggle: ReactNode }) {
               ? "Personal"
               : "General";
           const difficulty = r9DifficultyRef.current;
+          const profile = activeTwin.movePolicy;
+          const policy = !demo && profile?.version === 1 && isMiddlegame(fen)
+            ? { fen, vector: profile.vector, rating: activeTwin.style.targetElo }
+            : undefined;
           const result = await r9.search({
             ...(originFen === DEFAULT_POSITION ? {} : { fen: originFen }),
             moves: base.map((move) => move.uci),
@@ -467,19 +472,20 @@ export function PlayVsAgentView({ modeToggle }: { modeToggle: ReactNode }) {
             ...(mode === "Personal" && activeTwin.r9Style
               ? { weights: activeTwin.r9Style.weights }
               : {}),
+            policy,
             timeMs: R9_THINK_TIME_MS,
             signal: controller.signal,
           });
           if (!isCurrent()) return;
 
-          const uci = result.proof
-            ? result.proof.selected ?? result.uci
+          const uci = result.proof?.selected ?? (policy
+            ? result.policy?.uci ?? result.uci
             : selectR9MoveForDifficulty({
                 fen,
                 candidates: result.completedCandidates,
                 bestmove: result.uci,
                 difficulty,
-              });
+              }));
           const selectedMove = legalMoveForUci(board, uci);
           if (!selectedMove) {
             throw new Error("R9 returned a move that is not legal in this position.");
@@ -493,6 +499,7 @@ export function PlayVsAgentView({ modeToggle }: { modeToggle: ReactNode }) {
             source: "r9",
             r9Difficulty: difficulty,
             r9Profile: mode,
+            ...(result.policy ? {policyCandidates: result.policy.candidates} : {}),
             ...(result.proof
               ? {
                   r9Proof: {

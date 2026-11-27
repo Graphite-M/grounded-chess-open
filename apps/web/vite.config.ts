@@ -20,6 +20,7 @@ function appCheckDebugTokenGuard(): Plugin {
 const APP_BACKGROUND = "#111214";
 
 export default defineConfig({
+  worker: { format: "es" },
   envDir: "../../",
   plugins: [
     react(),
@@ -57,6 +58,12 @@ export default defineConfig({
         // Precache the whole app shell: pages, chunks, styles, fonts, icons
         // and the Stockfish worker with its WebAssembly. manifest.webmanifest
         // is not globbed because the plugin always precaches it itself.
+        globIgnores: ["policy/**"],
+        runtimeCaching: [{
+          urlPattern: ({url, sameOrigin}) => sameOrigin && /^\/policy\/human-v1\.(bin|json)$/.test(url.pathname),
+          handler: "CacheFirst",
+          options: { cacheName: "grounded-chess-human-policy-v1", cacheableResponse: { statuses: [200] } },
+        }],
         globPatterns: ["**/*.{html,js,css,wasm,bin,woff2,svg,png}"],
         // The Stockfish WebAssembly is about 1.8 MB; the 2 MiB default is too tight.
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
@@ -65,9 +72,7 @@ export default defineConfig({
         // config) must never be answered by the service worker.
         navigateFallbackDenylist: [/^\/__/],
         cleanupOutdatedCaches: true,
-        // No runtimeCaching on purpose: the service worker only has precache and
-        // navigation routes, so Firebase, Google APIs and AI requests always go
-        // straight to the network and are never cached.
+        // Only same-origin policy weights use the runtime cache.
       },
       devOptions: {
         enabled: false,

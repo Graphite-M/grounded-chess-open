@@ -1,3 +1,5 @@
+import type { PolicyInput, PolicyDecision } from "../policy/types";
+import { isMiddlegame } from "../policy/encoding.mjs";
 import { TwinR9 } from "./twin.mjs";
 
 type Mode = "A" | "B" | "General" | "Off" | "Personal";
@@ -8,6 +10,7 @@ interface SearchRequest {
   moves: string[];
   mode: Mode;
   weights?: number[];
+  policy?: PolicyInput;
   timeMs: number;
 }
 
@@ -117,10 +120,25 @@ async function drainQueue(): Promise<void> {
       const startedAt = now();
       try {
         const lines = runSearch(request, startedAt);
+        let policy: PolicyDecision | undefined;
+        const input = request.policy;
+        if (input && isMiddlegame(input.fen) && input.vector?.length === 64 && input.vector.every(Number.isFinite)) {
+          try {
+            const { selectPolicyMove } = await import("../policy/select");
+            policy = await selectPolicyMove(input, positionCommand(request), lines, request.moves, (cmd) => {
+              output.length = 0;
+              engine!.command(cmd);
+              return [...output];
+            });
+          } catch {
+            // A missing optional model must not prevent an ordinary legal R9 reply.
+          }
+        }
         post({
           type: "result",
           id: request.id,
           lines,
+          policy,
           elapsedMs: Math.max(0, now() - startedAt),
         });
       } catch (error) {

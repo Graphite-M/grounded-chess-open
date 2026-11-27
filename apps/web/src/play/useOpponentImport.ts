@@ -10,6 +10,7 @@ import {
   type OpponentImportState,
   type OpponentTwinProfile,
 } from "@grounded-chess/chess-core";
+import { fitImportedPlayer } from "../policy/fit";
 import { buildOpponentGameChoices, selectGamesById } from "./gameSelection";
 import { fetchLichessOpponentGamesViaService } from "./lichessImportService";
 
@@ -87,6 +88,20 @@ export function useOpponentImport(options: {
     if (!isCurrent()) return;
     setImportState({ status: "ready", twin, warnings });
     optionsRef.current.onTwinReady(twin);
+  };
+
+  const finishWithPolicy = async (
+    twin: OpponentTwinProfile, games: ImportedOpponentResult["games"], name: string,
+    warnings: string[], signal: AbortSignal, isCurrent: () => boolean,
+  ) => {
+    try {
+      const policy = await fitImportedPlayer(games, name, twin.style.targetElo, signal);
+      if (policy) twin = { ...twin, movePolicy: policy };
+    } catch {
+      if (!isCurrent()) return;
+      warnings = [...warnings, "Player-style model unavailable. This Twin can still play with its repertoire and R9."];
+    }
+    if (isCurrent()) await finish(twin, warnings, isCurrent);
   };
 
   const clonePlayer = useCallback(
@@ -189,7 +204,7 @@ export function useOpponentImport(options: {
     );
     if (games.length === 0) return;
 
-    const { requestId, isCurrent } = begin();
+    const { controller, requestId, isCurrent } = begin();
     pendingSelectionRef.current = null;
     setImportState({
       status: "synthesizing_twin",
@@ -209,7 +224,7 @@ export function useOpponentImport(options: {
         source: pending.platform,
         fallbackElo: pending.result.fallbackElo,
       });
-      await finish(twin, pending.result.warnings, isCurrent);
+      await finishWithPolicy(twin, games, pending.username, pending.result.warnings, controller.signal, isCurrent);
     } catch (err: unknown) {
       if (!isCurrent()) return;
       setImportState(toOpponentImportErrorState(err, pending.platform));
@@ -217,7 +232,7 @@ export function useOpponentImport(options: {
   }, []);
 
   const clonePgn = useCallback(async (pgnText: string, playerName: string) => {
-    const { requestId, isCurrent } = begin();
+    const { controller, requestId, isCurrent } = begin();
     const label = playerName.trim() || "PGN games";
     setImportState({
       status: "synthesizing_twin",
@@ -261,7 +276,7 @@ export function useOpponentImport(options: {
         handle: name,
         source: "pgn",
       });
-      await finish(twin, parsed.warnings, isCurrent);
+      await finishWithPolicy(twin, parsed.games, name, parsed.warnings, controller.signal, isCurrent);
     } catch (err: unknown) {
       if (!isCurrent()) return;
       const errorState = toOpponentImportErrorState(err, "pgn");

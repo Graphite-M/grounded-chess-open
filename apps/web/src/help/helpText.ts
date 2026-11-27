@@ -102,6 +102,7 @@ export function decisionHelp(
     const count = decision.bookCount ?? 1;
     return openingBookHelp(san, count, decision.bookTotal ?? count);
   }
+  if (decision.policyCandidates) return `The player’s fitted move model preferred ${san} among ${decision.policyCandidates} moves checked by R9.`;
   if (decision.r9Proof && decision.r9Profile === "Personal") {
     return `R9 selected ${san} from the imported Twin's supported endgame table.`;
   }

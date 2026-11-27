@@ -88,3 +88,10 @@ Google LLC; MIT. Full text: `licenses/workbox-MIT.txt`.
 LEM Chess Lite R9
 
 The R9 first-party source contributions, evaluation network, and endgame proof-table generator are licensed under Apache-2.0. The WASM engine includes Hobbes 3.0 code under MIT; all third-party license texts and the artifact hashes are listed in `r9/NOTICE.txt` and full license texts are under `r9/licenses/`.
+
+TensorFlow.js 4.22.0 and its WASM backend
+The browser executes the shared human move model with TensorFlow.js.
+TensorFlow.js is available under Apache-2.0. The distribution includes
+its upstream license and notices for XNNPACK and dependencies in
+licenses/TensorFlow-js-and-WASM.txt under the web public directory.
+The first-party shared move weights are distributed under Apache-2.0.

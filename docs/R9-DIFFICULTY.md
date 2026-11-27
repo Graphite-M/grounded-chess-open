@@ -35,3 +35,9 @@ The worker time starts after engine load; full API wall time includes startup. O
 | Balanced secondary (16) | 100.3 / 101.6 / 102.8 ms; 11 | 100.1 / 101.3 / 102.6 ms; 11 |
 
 The primary maximum includes the first call’s engine startup.
+
+## Full-game strength reference
+
+An earlier R9 research build played full-strength native Stockfish 19 from 160 opening positions with colors reversed, 320 games in total. Both engines received 100 ms per move, one thread and 16 MiB of hash on an Apple M4. R9 scored **11 wins, 107 draws and 202 losses**, or **64.5/320 points (20.16%)**. The estimated match-specific gap was **239 Elo** behind Stockfish (95% interval **213–267**).
+
+That test used R9 WASM `cb4fa24ca05ae4949dbc5df5fab88f56f965057e5cc6f1bdd5db3e84397f4989`. It used the same position-evaluation weights as the public demo, SHA-256 `c3449dd4ecd4f546fa0c5557835169fccd6d31b8b14509366ba08c19f8523e08`. The shipped WASM also integrates exact endings and has a different build hash. The match supplies historical strength context for the underlying engine. The deployed Twin's absolute rating and the effect of personalizing moves on full-game results remain unmeasured. [Released build and checksums](../engines/r9/README.md)

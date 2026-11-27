@@ -76,11 +76,12 @@ export interface OpponentTwinProfile {
   topOpenings: OpponentOpeningSummary[];
   openingBookWhite: Record<string, OpeningBookEdge[]>;
   openingBookBlack: Record<string, OpeningBookEdge[]>;
-  /** Aggregate R9 endgame style, when imported games contain eligible positions. */
+  /** On-device middlegame fit. Older imports store the network vector alone. */
   movePolicy?: { vector: number[]; examples: number } & (
     | { version: 1 }
     | { version: 2; traits: { coefficients: string; examples: number } }
   );
+  /** Aggregate R9 endgame style, when imported games contain eligible positions. */
   r9Style?: { weights: number[]; moves: number };
   scoutingSummary?: string;
 }

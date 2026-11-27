@@ -1,5 +1,7 @@
 # Does the right player's profile predict more moves?
 
+This report covers the first version of the Twin. The [revised Twin study](./TWIN-STYLE-V2.md) uses a different month and new players.
+
 The correctly fitted profile outperformed the general network. Its advantage over the rating-matched partner was inconclusive, so the prespecified criterion for superiority over both controls was not met. The test covered **12,192 unseen games from 254 new players**.
 
 | How the reply was chosen | Matches out of 12,192 | Accuracy |

@@ -30,9 +30,9 @@ Open the demo and choose **Change / Clone → Clone Player**. You can try all th
 
 | After 1.e4 · the Twin remembers | After 2.a3 · R9 searches | After 5.d3 · player style |
 | --- | --- | --- |
-| ![Match panel showing e5 from the opening book in one of one game](./docs/media/twin-book.webp) | ![Match panel showing Nf6 chosen by R9 after a3, with the Stockfish check shown separately](./docs/media/twin-r9.webp) | ![Live demo showing the fitted Twin playing d6 after d3](./docs/media/twin-middlegame.webp) |
+| ![Match panel showing e5 from the opening book in one of one game](./docs/media/twin-book.webp) | ![Match panel showing Nf6 chosen by R9 after a3, with the Stockfish check shown separately](./docs/media/twin-r9.webp) | ![Live demo. The Twin chose d6 from four R9 candidates using preferences fitted on 21 earlier decisions](./docs/media/twin-middlegame.webp) |
 
-**Try the player’s middlegame style.** With a freshly imported Blair, follow **1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Bxc6 bxc6**, then play **5.d3**. Look for **R9 · Player style** beside the reply. Open the label to see how many moves R9 checked. [How the Twin chooses](./docs/TWIN-MIDDLEGAME.md)
+**Try the player’s middlegame style.** With a freshly imported Blair, follow **1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Bxc6 bxc6**, then play **5.d3**. Look for **R9 · Player style** beside the reply. Open the label to see how many moves R9 checked and how many earlier decisions shaped the player’s preferences. [How the revised Twin chooses](./docs/TWIN-STYLE-V2.md)
 
 **Compare two endgame styles.** Choose **Compare R9 styles** on the main board. From the same position, profile A plays **Qf6+** and profile B plays **Qe4**. Both force mate in five. Defend as Black, then return to your own game.
 
@@ -41,7 +41,7 @@ Open the demo and choose **Change / Clone → Clone Player**. You can try all th
 | On the board | Who makes the decision |
 | --- | --- |
 | A familiar opening position | The Twin chooses a move recorded for that player and color. The opening-book label shows the supporting game count. |
-| An unfamiliar middlegame | R9 finds strong candidates. The Colab-trained move model ranks them using a profile fitted to the imported player on your device. |
+| An unfamiliar middlegame | R9 finds strong candidates. The Colab-trained network scores them. A local model adjusts those scores using the player’s earlier choices among legal alternatives. |
 | A forced line or supported three-piece ending | R9 handles the forced line. Its exact endgame tables and endgame style profile handle supported endings. |
 | A move you want to understand | Stockfish checks the position independently. Select **Explain my move** for a lesson. Its label identifies on-device Gemini, cloud Gemini, or the rules-based offline coach. |
 
@@ -49,7 +49,7 @@ Open the demo and choose **Change / Clone → Clone Player**. You can try all th
 
 ### Opponent Twin
 
-Select individual games when importing from Chess.com or Lichess. For a pasted or uploaded PGN, choose the player whose decisions to learn. The full fictional sample contains 13 eligible endgame decisions for Blair as Black and 14 for Ava as White. The style model learns from selected choices in eligible positions. A separate 64-number profile personalizes the shared middlegame network. Reimport a previously saved Twin to fit its new profile.
+Select individual games when importing from Chess.com or Lichess. For a pasted or uploaded PGN, choose the player whose decisions to learn. The full fictional sample contains 13 eligible endgame decisions for Blair as Black and 14 for Ava as White. The style model learns from selected choices in eligible positions. In the middlegame, 24 sampled decisions fit a 64-value network profile, and up to 384 sampled decisions fit additional preferences for pieces, squares and captures. Both steps run on device. Previously saved profiles still play. Reimport their games to fit the new preferences.
 
 ### LEM Chess Lite R9
 
@@ -67,8 +67,9 @@ Play an imported Twin, ask **Scout Opponent** for a checked summary of the playe
 
 | Experiment | Result | Scope |
 | --- | --- | --- |
-| **Off-book middlegame imitation** | In an independent test of **12,192 games from 254 players**, the correct profile matched **45.22%** of moves, the general network **43.66%**, and a rating-matched partner **45.14%**. | The gain over the general network was **+1.56 points**. The gain over the rating-matched partner was **+0.08 points**, with an interval of **−0.16 to +0.32**. [Independent test and intervals](./docs/TWIN-INDEPENDENT-REPLICATION.md) · [Earlier pilot](./docs/TWIN-MIDDLEGAME.md) |
+| **Off-book middlegame imitation** | Across **12,096 later games from 252 new players**, the revised Twin matched **45.11%** with the correct profile, **45.00%** with a rating-matched partner and **43.49%** with the general network. | Own versus partner **+0.11 points** (−0.21 to +0.42). Own versus the previous own profile **+0.03 points** (−0.24 to +0.29). [New matched-player study](./docs/TWIN-STYLE-V2.md) · [Previous release](./docs/TWIN-INDEPENDENT-REPLICATION.md) |
 | **R9 move quality** | In a fresh sample of 16 positions from eight openings, mean loss against Stockfish depth 12 was **47, 32, 13, and 8 centipawns** for Beginner, Casual, Club, and Strong. All settings requested the same 100 ms search. | A small, synthetic position sample, not an Elo rating. The full method, timings, and uncertainty are in [R9 difficulty results](./docs/R9-DIFFICULTY.md). |
+| **Earlier R9 match against full Stockfish 19** | 11 wins, 107 draws, 202 losses at 100 ms per move (**64.5/320 points**). | The earlier R9 binary shared the demo’s evaluation weights. Its match-specific deficit was **239 Elo** (95% interval 213–267). The deployed Twin has no measured tournament rating. [Match conditions and build identity](./docs/R9-DIFFICULTY.md#full-game-strength-reference) |
 | **R9 search time** | For those 16 positions, median was **100.3 ms**, p95 **101.6 ms**, and maximum **102.8 ms**. | Eleven of sixteen calls exceeded 100 ms wall time. |
 | **Opening rehearsal** | For 48 Lichess players, each personal book was fitted on 32 earlier blitz games and scored on that player's next 16 games (768 later games total). On positions where both books made a prediction, the personal book matched **798 of 919** choices; the pooled book matched **400 of 919**. Mean paired gain by player was **42.4 percentage points** (95% player-bootstrap interval **34.8–50.1**). | The selected positions covered 10.33% of later opening moves. The evaluation used the CC0 Lichess open game database; individual game records are not included here. |
 | **On-device coaching** | An earlier web build received **24 of 24** passing model responses, with **2.44 s** median latency after an **11.28 s** warm-up. | Chrome 158 on one Mac, 26 November 2026. This tested the Firebase AI Logic on-device route on that machine. It did not test cloud latency or learning outcomes. |
@@ -100,7 +101,7 @@ pnpm build:web
 pnpm build:ext
 ```
 
-You can also open the standalone R9 demo directly. Download the repository ZIP, extract it, then open [apps/r9/index.html](./apps/r9/index.html). Its board, engine and endgame tables work without installation.
+You can also open the standalone R9 demo directly. Download the repository ZIP, extract it, then open [apps/r9/index.html](./apps/r9/index.html). Its board, engine and endgame tables work without installation. Use the main web demo for the Colab-based middlegame Twin.
 
 ### Firebase and Gemini
 

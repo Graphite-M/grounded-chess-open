@@ -1,5 +1,7 @@
 # How closely does the Twin play like the imported player?
 
+For the current demo’s additional move preferences and the new matched-player comparison, see [the revised Twin study](./TWIN-STYLE-V2.md).
+
 The [independent replication](./TWIN-INDEPENDENT-REPLICATION.md) tests the two personalization comparisons in 12,192 later games from 254 new players. The correctly fitted profile beat the general model by 1.56 points. Its 0.08-point lead over a rating-matched partner was inconclusive.
 
 ## Initial 40-player pilot
@@ -19,13 +21,13 @@ Fitting the correct player added **1.03 points** over the general network (95% i
 
 Open **Change / Clone → Clone Player → Paste PGN → Use example game**. Choose **Blair Example**, clone the player and press **Play**. As White, follow **1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Bxc6 bxc6**, then play **5.d3**. Blair's imported game continued with **5.Nxe5**. The label **R9 · Player style** shows when the model ranked multiple moves. Open the label for the number of candidates checked. Results can vary with the time-limited R9 search. [Public demo](https://grounded-chess-hybrid.web.app/)
 
-In the public demo check, the fitted profile used 22 examples from Blair’s game. After **5.d3**, R9 supplied four candidates and the model chose **5…d6**.
+In the public demo check, Blair’s game supplied 22 examples for the network vector and 21 decisions with multiple legal moves for the revised preferences. After **5.d3**, R9 supplied four candidates and the model chose **5…d6**.
 
-<img src="./media/twin-middlegame.webp" alt="Live Match panel showing Blair’s off-book reply d6 with the Player style label" width="440" />
+<img src="./media/twin-middlegame.webp" alt="Blair played d6. The expanded Player style label shows four R9 candidates and 21 earlier decisions." width="440" />
 
 ## What runs on the device
 
-- A matching move in the imported opening book takes priority. For a new clone the app takes up to 24 eligible positions from the player's selected games across both colors. It fits a new 64-number player vector by minimizing the error in predicting their actual moves for two passes. The shared network weights stay frozen.
+- A matching move in the imported opening book takes priority. For a new clone the app takes up to 24 eligible positions from the player's selected games across both colors. It fits a new 64-number player vector by minimizing the error in predicting their actual moves for two passes. The shared network weights stay frozen. Current imports also fit a separate preference adjustment on up to 384 earlier choices. Reimport a v1 Twin to add this adjustment.
 - From move five, with more than eight pieces on the board, R9 runs its normal 100 ms search. It then screens legal alternatives at completed depth three and rechecks the finalists at completed depth five. An alternative must score within 25 centipawns of the strongest rechecked candidate. At most three alternatives can join the initial R9 move. The model chooses its highest-scoring move from that list. These are shallow engine estimates. Additional verification and inference take time beyond the initial search.
 - If there is a single candidate or a forced mate at the root, R9 keeps its own choice. Supported three-piece endings use the existing exact endgame tables. When weights are temporarily unavailable R9 can still play. Twins saved before this feature can acquire a profile by importing their games again.
 - The browser downloads the shared move model on first use (7.4 MiB). It fits the profile locally. The public weights contain a generic starting vector. The original table of training players, their personal vectors and game records is excluded from the export.

@@ -153,27 +153,31 @@ def main():
     parser.add_argument("scratch", type=Path)
     parser.add_argument("--training-roster", type=Path, help="Optional private overlap audit")
     parser.add_argument("--old-rosters", nargs="+", type=Path, default=[])
-    parser.add_argument("--style-study", choices=("development", "confirmation"))
+    parser.add_argument("--style-study", choices=("development", "confirmation", "context-confirmation"))
     parser.add_argument("--exclude-accounts", type=Path, help="Private header-eligible January roster")
+    parser.add_argument("--roster-only", action="store_true", help="Write only cumulative private account exclusions for the next study")
     args = parser.parse_args()
     global SEED
-    if args.style_study == "confirmation":
+    if args.style_study in ("confirmation", "context-confirmation"):
         if not args.exclude_accounts:
             parser.error("Confirmation requires the development account exclusions")
-        SEED = "grounded-chess-201604-style-v2/"
+        SEED = "grounded-chess-201607-context/" if args.style_study == "context-confirmation" else "grounded-chess-201604-style-v2/"
     args.scratch.mkdir(exist_ok=True, parents=True)
     excluded = set()
     if args.training_roster:
         excluded.update(map(int, json.loads(args.training_roster.read_text())))
     for roster in args.old_rosters:
         excluded.update(int(x["playerHash"]) for x in json.loads(roster.read_text())["players"])
-    month = b"2016.04." if args.style_study == "confirmation" else b"2016.01."
+    month = {"confirmation": b"2016.04.", "context-confirmation": b"2016.07."}.get(args.style_study, b"2016.01.")
     groups, scanned, retained = collect(args.archive, month)
     eligible = [p for p, (a,b) in groups.items() if len(a) >= 30 and len(b) >= 48]
     if args.style_study == "development":
         (args.scratch/"private-excluded.json").write_text(json.dumps(eligible))
     if args.exclude_accounts:
         prior_accounts = set(json.loads(args.exclude_accounts.read_text()))
+        if args.roster_only:
+            (args.scratch/"private-excluded.json").write_text(json.dumps(sorted(set(eligible) | prior_accounts)))
+            return
         eligible = [p for p in eligible if p not in prior_accounts]
     chosen = []
     for p in sorted(eligible, key=lambda p: order("player", p)):

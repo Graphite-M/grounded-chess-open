@@ -1,4 +1,4 @@
-// node scripts/policy/style-study.mjs fit|score|dev cohort.json private-output shard shards
+// node scripts/policy/style-study.mjs fit|score|dev|context cohort.json private-output shard shards
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
@@ -18,6 +18,13 @@ import {
   shortlist,
   childEvaluator,
 } from "../../apps/web/src/policy/shortlist.mjs";
+import {
+  fitContext,
+  decodeContext,
+  chooseWithContext,
+  CONTEXT_SCALE,
+  CONTEXT_BROAD,
+} from "../../apps/web/src/policy/context.mjs";
 import { LemChessLite } from "../../apps/web/src/r9/rdzen.ts";
 const require = createRequire(
   new URL("../../apps/web/package.json", import.meta.url),
@@ -67,6 +74,12 @@ function readFit(i) {
 function score(p, i, scales) {
   const own = readFit(i),
     peer = readFit(i ^ 1);
+  const usingContext = stage === "context" || stage === "context-dev";
+  const ownMemory = usingContext && decodeContext(fitContext(p.styleRows));
+  const peerMemory =
+    usingContext && decodeContext(fitContext(cohort[i ^ 1].styleRows));
+  const broad =
+    stage === "context-dev" ? process.argv.includes("--broad") : CONTEXT_BROAD;
   const trials = [];
   for (const r of p.test) {
     const board = new Chess(r.fen);
@@ -100,25 +113,64 @@ function score(p, i, scales) {
         model.scores(encoded, model.unknown),
         black,
       );
-      for (const scale of scales)
-        picks[scale] = [
-          chooseWithStyle(
-            options,
-            ownScores,
-            encoded,
-            black,
-            own.coefficients,
-            scale,
-          ),
-          chooseWithStyle(
-            options,
-            peerScores,
-            encoded,
-            black,
-            peer.coefficients,
-            scale,
-          ),
-        ];
+      if (usingContext) {
+        old = chooseWithStyle(
+          options,
+          ownScores,
+          encoded,
+          black,
+          own.coefficients,
+        );
+        oldPeer = chooseWithStyle(
+          options,
+          peerScores,
+          encoded,
+          black,
+          peer.coefficients,
+        );
+        for (const scale of scales)
+          picks[scale] = [
+            chooseWithContext(
+              options,
+              ownScores,
+              encoded,
+              black,
+              own.coefficients,
+              ownMemory,
+              scale,
+              broad,
+            ),
+            chooseWithContext(
+              options,
+              peerScores,
+              encoded,
+              black,
+              peer.coefficients,
+              peerMemory,
+              scale,
+              broad,
+            ),
+          ];
+      } else
+        for (const scale of scales)
+          picks[scale] = [
+            chooseWithStyle(
+              options,
+              ownScores,
+              encoded,
+              black,
+              own.coefficients,
+              scale,
+            ),
+            chooseWithStyle(
+              options,
+              peerScores,
+              encoded,
+              black,
+              peer.coefficients,
+              scale,
+            ),
+          ];
     } else {
       for (const scale of scales) picks[scale] = [anchor, anchor];
     }
@@ -133,6 +185,11 @@ function score(p, i, scales) {
       oldDisagree: Number(old !== oldPeer),
     };
     for (const [scale, [me, other]] of Object.entries(picks)) {
+      if (usingContext) {
+        row["changedOwn" + scale] = Number(me !== old);
+        row["gained" + scale] = Number(me === r.uci && old !== r.uci);
+        row["lost" + scale] = Number(me !== r.uci && old === r.uci);
+      }
       row["own" + scale] = Number(me === r.uci);
       row["peer" + scale] = Number(other === r.uci);
       row["different" + scale] = Number(me !== other);
@@ -149,16 +206,21 @@ function score(p, i, scales) {
   );
   fs.writeFileSync(file("counts", i), JSON.stringify(counts));
 }
+const studyScales = {
+  dev: [0.5, 1, 1.5],
+  score: [STYLE_SCALE],
+  "context-dev": [0.5, 1.5, 3],
+  context: [CONTEXT_SCALE],
+};
 for (
   let pair = Number(shard);
   pair < cohort.length / 2;
   pair += Number(shards)
 ) {
-  const a = pair * 2;
+  const players = [pair * 2, pair * 2 + 1];
   if (stage === "fit" || stage === "dev")
-    for (const i of [a, a + 1]) fit(cohort[i], i);
-  if (stage === "score" || stage === "dev")
-    for (const i of [a, a + 1])
-      score(cohort[i], i, stage === "dev" ? [0.5, 1, 1.5] : [STYLE_SCALE]);
+    for (const i of players) fit(cohort[i], i);
+  if (studyScales[stage])
+    for (const i of players) score(cohort[i], i, studyScales[stage]);
   console.log("finished pair", pair);
 }

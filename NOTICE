@@ -1,0 +1,111 @@
+Grounded Chess Hybrid AI
+Copyright 2026 The Grounded Chess Authors
+
+SCOPE
+The repository-root LICENSE is the unmodified Apache License, Version 2.0.
+That license applies to the first-party Grounded Chess Hybrid AI code and
+documentation that are identified as such in this repository. Third-party
+components below keep their own terms.
+
+LEM Chess Lite R9
+The root Apache-2.0 license covers the project’s own R9 code and the
+distributed R9 evaluation weights. The engine source, model and rebuild
+instructions are in engines/r9/. Third-party components retain their own
+terms, including the Hobbes and Akimbo MIT notices. See engines/r9/README.md
+and the web distribution notices for individual components. The optional
+standalone R9 page also embeds its license texts from apps/r9/licenses/.
+
+GROUNDED CHESS RUNTIME COMPONENTS
+
+Stockfish 19 / stockfish.js 19.0.1
+Unmodified single-threaded Lite WebAssembly engine files are included in
+apps/web/public/stockfish/ and apps/extension/public/stockfish/. Their exact
+upstream release, corresponding source location, GPL text, architecture note,
+and SHA-256 checksums are recorded in STOCKFISH_LICENSE.txt and in the matching
+STOCKFISH_LICENSE.txt beside each copy. The full GPL-3.0 text is also beside
+each engine copy. Stockfish.js identifies the engine code as GPL v3 and its
+published package as GPL-3.0; it identifies non-engine code as MIT. This does
+not place the Grounded Chess application source under GPL.
+
+The application runs the engine as a separate Web Worker speaking plain-text
+UCI messages. This describes the implementation; it is not a legal conclusion
+about whether a particular distribution is a mere aggregation or combined
+work. Stockfish's upstream project also acknowledges Leela Chess Zero training
+data under ODbL. The bundled network is identified by upstream as
+nn-61e7af4bb97d; this NOTICE does not assign a separate license to that network.
+
+chess.js
+Grounded Chess web and extension packages use chess.js 1.4.0, Copyright (c)
+2025 Jeff Hlywa, under BSD-2-Clause. The full license text is included in
+apps/web/public/licenses/chess.js-BSD-2-Clause.txt and
+apps/extension/public/licenses/chess.js-BSD-2-Clause.txt. The transformed
+chess.js copies in the R9 workers retain the BSD-2-Clause notice in the web
+and standalone distributions.
+
+cburnett chess piece set
+Files: apps/web/src/components/ChessPiece.tsx,
+apps/web/public/pieces.svg, and apps/extension/public/pieces.svg. Authored by
+Colin M. L. Burnett and distributed by Lichess from its cburnett set. The
+author offers the set under GFDL, BSD, and GPL terms; this project uses the
+BSD 3-Clause terms. Fill and stroke colors were changed; path geometry is
+unmodified. The notices and BSD text apply to both source and built copies.
+
+Copyright (c) 2006, Colin M. L. Burnett
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice,
+   this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from this
+   software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
+LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+POSSIBILITY OF SUCH DAMAGE.
+
+Firebase JavaScript SDK 13.4.0
+Licensed under Apache-2.0, except for third-party code called out in the
+upstream Firebase LICENSE: tslib (MIT-0) and Google Protocol Buffers source
+(BSD-3-Clause). The complete upstream LICENSE, including those notices, is
+copied into each built app under licenses/Firebase-LICENSE-13.4.0.txt.
+
+React and React DOM 19.3.1
+Copyright (c) Meta Platforms, Inc. and affiliates; MIT. The full license is
+included in the web build under licenses/React-MIT.txt.
+
+Lucide React 1.79.0
+ISC for Lucide icons, Copyright (c) 2026 Lucide Icons and Contributors. Its
+upstream LICENSE also lists Feather-derived icons under MIT, Copyright (c)
+2013-present Cole Bemis. The complete license text is included in the web
+build under licenses/lucide-LICENSE.txt.
+
+Fontsource variable font packages 5.3.0 (web build only)
+Inter Tight: Copyright 2022 The Inter Project Authors;
+JetBrains Mono: Copyright 2020 The JetBrains Mono Project Authors.
+Both bundled fonts are licensed under SIL Open Font License 1.1. Full license
+copies are included in the web build under licenses/OFL-Inter-Tight.txt and
+licenses/OFL-JetBrains-Mono.txt. Fraunces is declared as a web dependency but
+is not imported into the current build and is not bundled.
+
+Workbox Window 7.4.1 (web PWA registration and generated service worker)
+Copyright 2018 Google LLC; MIT. The full license is included in the web build
+under licenses/workbox-MIT.txt.
+
+Built web and extension distributions include a NOTICE with their applicable
+attributions and the required third-party license texts under their public/
+directories. The Stockfish notice and GPL text travel beside each engine
+copy.

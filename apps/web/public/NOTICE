@@ -1,0 +1,90 @@
+Grounded Chess Hybrid AI — web build
+Copyright 2026 The Grounded Chess Authors
+
+The adjacent LICENSE is the unmodified Apache License, Version 2.0. It covers
+the first-party Grounded Chess Hybrid AI code in this build. Bundled third-party
+components retain their own terms. Full license texts are in the local
+`licenses/` directory, except Stockfish, whose full GPL-3.0 text is in
+`stockfish/COPYING-GPL-3.0.txt`.
+
+Stockfish 19 / stockfish.js 19.0.1
+The unmodified single-threaded Lite engine is in `stockfish/`. The engine is
+GPL v3; the stockfish.js project identifies its published package as GPL-3.0
+because it contains the engine and says its non-engine code is MIT. See
+`stockfish/STOCKFISH_LICENSE.txt` for exact upstream source/build location and
+checksums. The application starts Stockfish as a separate Web Worker speaking
+plain-text UCI over `postMessage`/`onmessage`. That describes the architecture
+and is not a legal conclusion about mere aggregation or combined works.
+
+The JavaScript header credits the Lite network `nn-61e7af4bb97d` to Chris Bao
+(sscg13): https://tests.stockfishchess.org/nns?network_name=nn-61e7af4bb97d .
+The upstream Stockfish project acknowledges Leela Chess Zero training data
+under ODbL. This notice records those upstream credits and makes no separate
+license determination for the network weights.
+
+chess.js 1.4.0
+Copyright (c) 2025 Jeff Hlywa; BSD-2-Clause. Full text: `licenses/chess.js-BSD-2-Clause.txt`.
+
+cburnett chess piece set
+Files: this build's `pieces.svg`, plus the corresponding source in the
+Grounded Chess repository. Authored by Colin M. L. Burnett and distributed by
+Lichess from its cburnett set. The author offers the set under GFDL, BSD, and
+GPL terms; this project uses the BSD 3-Clause terms. Fill and stroke colors
+were changed; path geometry is unmodified.
+
+Copyright (c) 2006, Colin M. L. Burnett
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice,
+   this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from this
+   software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
+LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+POSSIBILITY OF SUCH DAMAGE.
+
+Firebase JavaScript SDK 13.4.0
+Apache-2.0, with the upstream Firebase LICENSE's separate notices for tslib
+(MIT-0) and Google Protocol Buffers source (BSD-3-Clause). Full upstream
+license and notices: `licenses/Firebase-LICENSE-13.4.0.txt`.
+
+React and React DOM 19.3.1
+Copyright (c) Meta Platforms, Inc. and affiliates; MIT. Full text:
+`licenses/React-MIT.txt`.
+
+Lucide React 1.79.0
+ISC for Lucide icons, Copyright (c) 2026 Lucide Icons and Contributors. The
+upstream license also covers Feather-derived icons under MIT, Copyright (c)
+2013-present Cole Bemis. Full text: `licenses/lucide-LICENSE.txt`.
+
+Fontsource variable font packages 5.3.0
+Inter Tight: Copyright 2022 The Inter Project Authors;
+JetBrains Mono: Copyright 2020 The JetBrains Mono Project Authors.
+Both bundled fonts are licensed under SIL Open Font License 1.1. Full texts:
+`licenses/OFL-Inter-Tight.txt` and `licenses/OFL-JetBrains-Mono.txt`. Fraunces
+is declared as a web dependency but is not imported into this build and is not
+bundled.
+
+Workbox Window 7.4.1
+Used by PWA registration and the generated service worker. Copyright 2018
+Google LLC; MIT. Full text: `licenses/workbox-MIT.txt`.
+
+LEM Chess Lite R9
+
+The R9 first-party source contributions, evaluation network, and endgame proof-table generator are licensed under Apache-2.0. The WASM engine includes Hobbes 3.0 code under MIT; all third-party license texts and the artifact hashes are listed in `r9/NOTICE.txt` and full license texts are under `r9/licenses/`.

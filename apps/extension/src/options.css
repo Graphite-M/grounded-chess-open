@@ -1,0 +1,36 @@
+@import "./popup.css";
+
+html,
+body {
+  width: auto;
+  min-height: 100%;
+}
+
+.options {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 24px 16px;
+  gap: 16px;
+}
+
+.token-input {
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 1px solid var(--hairline-2);
+  border-radius: 7px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font: 500 12.5px/1.2 var(--font-mono);
+}
+
+.token-input:focus-visible {
+  outline: 1.5px solid rgba(242, 243, 245, 0.55);
+  outline-offset: 2px;
+}
+
+.detail-line {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-2);
+}

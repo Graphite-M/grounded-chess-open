@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "Grounded Chess — Hybrid AI Coach",
+  "version": "0.1.0",
+  "description": "Stockfish 19 and Gemini (Firebase AI Logic) coach for Chess.com analysis and games vs the computer. Off in games vs people.",
+  "permissions": ["storage", "activeTab", "offscreen"],
+  "host_permissions": ["https://www.chess.com/*", "https://chess.com/*"],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self';"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Grounded Chess — Hybrid AI Coach",
+    "default_popup": "popup.html"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.chess.com/*", "https://chess.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["pieces.svg"],
+      "matches": ["https://www.chess.com/*", "https://chess.com/*"]
+    }
+  ]
+}

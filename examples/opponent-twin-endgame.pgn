@@ -1,0 +1,15 @@
+[Event "Synthetic import test"]
+[Site "Local"]
+[Date "2026.11.27"]
+[Round "1"]
+[White "Ava Example"]
+[Black "Blair Example"]
+[Result "1/2-1/2"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Bxc6 bxc6 5. Nxe5 Ne7 6. Nxc6 Nxc6 7. g3 Bd6
+8. Qh5 Bxg3 9. hxg3 Ra7 10. Qxf7+ Kxf7 11. Rxh7 Rxh7 12. f4 Rh5 13. e5 Rxe5+
+14. fxe5 Nxe5 15. a3 Qe7 16. d4 Qxa3 17. Nxa3 Nf3+ 18. Kd1 Nxd4 19. b4 Nxc2
+20. Kxc2 g5 21. Bxg5 c6 22. Rc1 Ra8 23. g4 d5 24. Kb1 Bxg4 25. Rxc6 d4
+26. Rxa6 Rxa6 27. b5 Rxa3 28. Bh6 Ra4 29. Kc1 Ra6 30. bxa6 Bf5 31. Bf4 Ke6
+32. Bb8 Kf7 33. Be5 Bc8 34. Bxd4 Bxa6 35. Bf2 Kf8 36. Kd1 Ke8 37. Bb6 Bd3
+38. Bf2 Bg6 39. Be3 Bc2+ 40. Kxc2 1/2-1/2

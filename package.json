@@ -1,0 +1,29 @@
+{
+  "name": "grounded-chess-hybrid-ai",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/web",
+    "apps/extension"
+  ],
+  "scripts": {
+    "dev": "pnpm --filter @grounded-chess/web dev",
+    "build": "pnpm -r build",
+    "build:web": "pnpm --filter @grounded-chess/web build",
+    "build:ext": "pnpm --filter @grounded-chess/extension build",
+    "test": "pnpm -r test",
+    "test:e2e": "pnpm --filter @grounded-chess/web build && pnpm --filter @grounded-chess/web test:e2e",
+    "test:e2e:extension": "pnpm --filter @grounded-chess/extension build && pnpm --filter @grounded-chess/web exec playwright test -c playwright.extension.config.ts",
+    "typecheck": "pnpm -r typecheck && tsc -p scripts/tsconfig.json",
+    "lint": "pnpm -r typecheck && tsc -p scripts/tsconfig.json",
+    "seed:ai-cache": "node --import ./scripts/ts-source-resolution.ts scripts/seed-public-ai-cache.ts"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.1"
+  },
+  "packageManager": "pnpm@10.22.0"
+}

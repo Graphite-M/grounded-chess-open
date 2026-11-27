@@ -1,0 +1,404 @@
+@import "@fontsource-variable/inter-tight"; /* UI & headings */
+@import "@fontsource-variable/jetbrains-mono"; /* SAN, evals, depth, telemetry */
+@import "tailwindcss";
+
+/* ─────────────────────────────────────────────────────────────
+   Precision Graphite — Swiss Grid / Linear / Lichess Studio
+   ───────────────────────────────────────────────────────────── */
+:root {
+  color-scheme: dark;
+
+  /* canvas & surfaces */
+  --bg: #111214;
+  --surface-1: #18191c;
+  --surface-2: #202226;
+  --surface-3: #282b30;
+  --hairline: rgba(255, 255, 255, 0.08);
+  --hairline-2: rgba(255, 255, 255, 0.14);
+
+  /* neutral ink */
+  --ink: #f2f3f5;
+  --ink-2: #9ba1a6;
+  --ink-3: #686e75;
+
+  /* semantic accents — used only where carrying meaning */
+  --on-device: #2ea075;
+  --on-device-bg: rgba(46, 160, 117, 0.12);
+  --on-device-line: rgba(46, 160, 117, 0.28);
+  --cloud: #4e80ee;
+  --cloud-bg: rgba(78, 128, 238, 0.12);
+  --cloud-line: rgba(78, 128, 238, 0.28);
+  --fallback: #9ba1a6;
+  --fallback-bg: rgba(155, 161, 166, 0.1);
+  --fallback-line: rgba(155, 161, 166, 0.22);
+
+  /* classification */
+  --best: #2ea075;
+  --blunder: #d9534f;
+  --blunder-bg: rgba(217, 83, 79, 0.12);
+  --blunder-line: rgba(217, 83, 79, 0.28);
+  --mistake: #d98236;
+  --inaccuracy: #c4a03e;
+  --brilliant: #4e80ee;
+
+  /* board */
+  --sq-light: #e6d4b8;
+  --sq-dark: #a97a53;
+  --sq-lastmove: rgba(205, 210, 106, 0.42);
+  --sq-selected: rgba(46, 160, 117, 0.4);
+  --sq-check: radial-gradient(
+    circle,
+    rgba(217, 83, 79, 0.85) 0%,
+    rgba(217, 83, 79, 0.35) 55%,
+    transparent 75%
+  );
+  --legal-dot: rgba(17, 18, 20, 0.24);
+
+  /* elevation */
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-board: 0 8px 28px -12px rgba(0, 0, 0, 0.65);
+  --shadow-pop: 0 16px 40px -12px rgba(0, 0, 0, 0.72);
+  --r-card: 10px;
+  --r-row: 8px;
+  --r-pill: 999px;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --font-ui: "Inter Tight Variable", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 1.5px solid rgba(242, 243, 245, 0.55);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: rgba(78, 128, 238, 0.26);
+    color: var(--ink);
+  }
+}
+
+/* ─── Typography primitives ─── */
+.font-chess,
+.san {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.015em;
+}
+
+.figure {
+  font-family: var(--font-ui);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "zero" 0;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.label {
+  font: 600 11px/1 var(--font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+/* ─── Surfaces ─── */
+.card {
+  background: var(--surface-1);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-card);
+}
+
+/* Pills: restrained status chips */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--r-pill);
+  font: 600 11px/1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--x, var(--ink-2));
+  background: var(--x-bg, var(--surface-2));
+  border: 1px solid var(--x-line, var(--hairline));
+}
+.tone-device {
+  --x: var(--on-device);
+  --x-bg: var(--on-device-bg);
+  --x-line: var(--on-device-line);
+}
+.tone-cloud {
+  --x: var(--cloud);
+  --x-bg: var(--cloud-bg);
+  --x-line: var(--cloud-line);
+}
+.tone-fallback {
+  --x: var(--fallback);
+  --x-bg: var(--fallback-bg);
+  --x-line: var(--fallback-line);
+}
+.tone-blunder {
+  --x: var(--blunder);
+  --x-bg: var(--blunder-bg);
+  --x-line: var(--blunder-line);
+}
+
+/* Eval tag: crisp white (white leads) / dark graphite (black leads) */
+.eval-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 5px;
+  font: 600 12px/1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.eval-pill-w {
+  background: #eaecef;
+  color: #111214;
+}
+.eval-pill-b {
+  background: #24262b;
+  color: #f2f3f5;
+  border: 1px solid var(--hairline-2);
+}
+
+/* Ghost icon button */
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  color: var(--ink-2);
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+}
+.icon-btn:hover:not(:disabled) {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+.icon-btn:disabled {
+  opacity: 0.3;
+}
+
+/* ─── Chess pieces (cburnett, inline) ─── */
+.chess-piece {
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.28));
+}
+.chess-piece-compact {
+  filter: drop-shadow(0 0.75px 0.75px rgba(0, 0, 0, 0.28));
+}
+.piece-draggable {
+  cursor: grab;
+}
+.piece-draggable:active {
+  cursor: grabbing;
+}
+
+/* ─── Board frame (clean 1px border, zero faux wood bezel) ─── */
+.board-frame {
+  border: 1px solid var(--hairline-2);
+  border-radius: 8px;
+  background: var(--surface-1);
+  box-shadow: var(--shadow-board);
+  overflow: hidden;
+  transition:
+    border-color 220ms ease,
+    box-shadow 220ms ease;
+}
+.board-frame-mini {
+  border: 1px solid var(--hairline-2);
+  border-radius: 6px;
+  background: var(--surface-1);
+  overflow: hidden;
+}
+.frame-flash-correct {
+  animation: frame-correct 600ms var(--ease-out);
+}
+.frame-flash-wrong {
+  animation:
+    frame-wrong 600ms var(--ease-out),
+    frame-shake 220ms ease-in-out 2;
+}
+
+@keyframes frame-correct {
+  0%,
+  100% {
+    border-color: var(--hairline-2);
+    box-shadow: var(--shadow-board);
+  }
+  20%,
+  70% {
+    border-color: var(--best);
+    box-shadow:
+      0 0 0 2px rgba(46, 160, 117, 0.35),
+      var(--shadow-board);
+  }
+}
+@keyframes frame-wrong {
+  0%,
+  100% {
+    border-color: var(--hairline-2);
+    box-shadow: var(--shadow-board);
+  }
+  20%,
+  70% {
+    border-color: var(--blunder);
+    box-shadow:
+      0 0 0 2px rgba(217, 83, 79, 0.35),
+      var(--shadow-board);
+  }
+}
+@keyframes frame-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
+}
+
+/* ─── Motion helpers ─── */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.fade-up {
+  animation: fade-up 200ms var(--ease-out) both;
+}
+
+@keyframes halo-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2.5px var(--x-bg, rgba(155, 161, 166, 0.14));
+  }
+  50% {
+    box-shadow: 0 0 0 4.5px var(--x-bg, rgba(155, 161, 166, 0.14));
+  }
+}
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--x, var(--ink-3));
+}
+.status-dot-live {
+  animation: halo-pulse 2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* ─── Scrollbars ─── */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.16);
+  background-clip: padding-box;
+}
+
+/* ─── On-demand help: a dotted term and its one-sentence tip ───
+   In the components layer, so utility classes on a term (size, colour,
+   truncate, no-underline) still apply. */
+@layer components {
+  .help-term {
+    display: inline;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: inherit;
+    cursor: help;
+    text-decoration-line: underline;
+    text-decoration-style: dotted;
+    text-decoration-color: var(--ink-3);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+
+  .help-term:hover {
+    text-decoration-color: var(--ink-2);
+  }
+
+  .help-tip {
+    position: fixed;
+    z-index: 70;
+    max-width: min(300px, calc(100vw - 32px));
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--surface-3);
+    border: 1px solid var(--hairline-2);
+    box-shadow: var(--shadow-pop);
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: 12.5px;
+    font-weight: 400;
+    line-height: 1.45;
+    letter-spacing: normal;
+    text-transform: none;
+    white-space: normal;
+    pointer-events: none;
+  }
+}

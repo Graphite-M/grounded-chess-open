@@ -1,0 +1,44 @@
+use crate::board::cuckoo;
+use crate::tools::uci::UCI;
+use board::ray;
+pub use std::time::Instant;
+
+pub const AUTHOR: &str = "Dan Kelsey";
+pub const CONTRIBUTORS: &str = "Jonathan Hallström, Mattia Giambirtone";
+pub const VERSION: &str = "3.0";
+
+/// The board module contains board representation, move generation, move legality checking, and
+/// everything related to the rules of chess.
+pub mod board;
+
+/// The evaluation module contains everything required to interact with the NNUE (Efficiently
+/// Updatable Neural Network), including accumulators, refresh caches, and SIMD operations.
+pub mod evaluation;
+
+/// The search module contains the search algorithm, move ordering heuristics, transposition and
+/// history tables, and everything required to traverse the game tree.
+pub mod search;
+
+/// The tools module contains various utilities not strictly related to the engine itself, including
+/// perft, datagen, fen and scharnagl parsing, and UCI (Universal Chess Interface) support.
+pub mod tools;
+
+fn main() {
+    // Initialise static data
+    ray::init();
+    cuckoo::init();
+
+    // Start up the UCI (Universal Chess Interface)
+    let args: Vec<String> = std::env::args().collect();
+    #[cfg(feature = "quiet-sample")]
+    if args.get(1).is_some_and(|arg| arg == "--quiet-rows") {
+        search::quiet_prior::export().expect("quiet-move sample export");
+        return;
+    }
+    #[cfg(feature = "pressure-sample")]
+    if args.get(1).is_some_and(|arg| arg == "--pressure-rows") {
+        evaluation::pressure::export().expect("pressure feature export");
+        return;
+    }
+    UCI::new().run(&args);
+}

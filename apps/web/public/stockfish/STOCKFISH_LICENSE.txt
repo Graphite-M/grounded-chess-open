@@ -1,0 +1,52 @@
+Stockfish 19 WebAssembly — GPL-3.0
+==================================
+
+Grounded Chess includes the unmodified, single-threaded Lite Stockfish.js 19
+engine in these two locations:
+
+  apps/web/public/stockfish/
+  apps/extension/public/stockfish/
+
+Each contains `stockfish-19-lite-single.js` and
+`stockfish-19-lite-single.wasm`. The full GNU GPL version 3 text is beside the
+files as `COPYING-GPL-3.0.txt`.
+
+Exact upstream build and source
+-------------------------------
+
+The files match the upstream `nmrugg/stockfish.js` v19.0.1 release assets by
+SHA-256. The corresponding source tree and build instructions are available at
+the immutable v19.0.1 source tag (commit
+8d9ca57043594a8fa6ae0b73fb685d9105bf51df):
+
+  Source tree: https://github.com/nmrugg/stockfish.js/tree/v19.0.1
+  Source archive: https://github.com/nmrugg/stockfish.js/archive/refs/tags/v19.0.1.tar.gz
+  Build instructions: https://github.com/nmrugg/stockfish.js/blob/v19.0.1/README.md
+  Published package: https://www.npmjs.com/package/stockfish/v/19.0.1
+
+The SHA-256 hashes of the files in both repository copies are:
+
+  ccb130d7ff29408531c47d859a49f91d59d4f482d05a53eb1a3231a4f624c91a  stockfish-19-lite-single.js
+  ee4f115bdb2d32cadf96cada104a05b5ec257d7ad6f57582190b49bc71f096de  stockfish-19-lite-single.wasm
+
+License and attribution
+-----------------------
+
+The Stockfish engine is free software under GPL version 3. The upstream
+stockfish.js project labels the published package GPL-3.0 because it includes
+the engine, and separately identifies its non-engine code as MIT. The package
+is distributed upstream with GPL-3.0 terms; this notice does not extend those
+terms to the rest of Grounded Chess.
+
+The engine is started as a separate Web Worker. The application communicates
+with it using plain-text UCI messages over `postMessage` and `onmessage`. This
+is a description of the implementation, not a legal conclusion about whether
+a particular distribution is a mere aggregation or a combined work.
+
+The JavaScript header credits the Lite network `nn-61e7af4bb97d` to Chris Bao
+(sscg13): https://tests.stockfishchess.org/nns?network_name=nn-61e7af4bb97d .
+The upstream Stockfish project acknowledges Leela Chess Zero training data
+under the Open Database License (ODbL):
+https://github.com/official-stockfish/Stockfish . This notice records those
+upstream credits and does not make a separate license determination for the
+network weights.

@@ -1,0 +1,17 @@
+{
+  "description": "Built-in practice-agent move-choice settings. The model assigns probability in proportion to exp(-((loss / s) ^ c)) and mixes in a uniform lapse share. Loss is measured in Lichess winning-percentage points; legal moves are scored at a fixed search depth.",
+  "provenance": {
+    "model": "Regan & Haworth, Intrinsic Chess Ratings (AAAI 2011), with Lichess winning-percentage loss and a uniform lapse share",
+    "dataSource": "Lichess rated blitz game database",
+    "dataSourceUrl": "https://database.lichess.org/",
+    "dataLicence": "CC0",
+    "engine": "Stockfish 19 lite WASM",
+    "depth": 8
+  },
+  "bands": [
+    { "name": "Beginner", "ratingCentre": 850, "s": 4.2064, "c": 0.705, "lapse": 0.12606, "blunderPct": 18.8, "bestMovePct": 29.812 },
+    { "name": "Casual", "ratingCentre": 1250, "s": 3.3885, "c": 0.6854, "lapse": 0.06605, "blunderPct": 13.196, "bestMovePct": 33.944 },
+    { "name": "Club", "ratingCentre": 1650, "s": 2.6597, "c": 0.6451, "lapse": 0.03128, "blunderPct": 9.064, "bestMovePct": 37.905 },
+    { "name": "Strong", "ratingCentre": 2250, "s": 1.6855, "c": 0.6013, "lapse": 0.00654, "blunderPct": 6.224, "bestMovePct": 44.232 }
+  ]
+}

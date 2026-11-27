@@ -1,0 +1,11 @@
+packages:
+  - "packages/*"
+  - "apps/web"
+  - "apps/extension"
+overrides:
+  "@firebase/firestore>@grpc/grpc-js": "1.13.7"
+onlyBuiltDependencies:
+  - "@firebase/util"
+  - esbuild
+  - protobufjs
+

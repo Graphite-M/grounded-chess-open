@@ -1,0 +1,77 @@
+# Dependencies
+node_modules
+.pnp
+.pnp.js
+
+# Build outputs
+dist
+build/
+*.tsbuildinfo
+coverage/
+
+# Environment & Secrets (keep only the templates)
+.env
+.env.*
+!.env.example
+!.env.production.example
+
+# Firebase
+/.firebaserc
+.firebase/
+# The seeding account's sign-in (scripts/seed-public-ai-cache.ts)
+.seed-ai-cache/
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+
+# Android / Mobile
+google-services.json
+*.apk
+*.aab
+.gradle/
+local.properties
+captures/
+.cxx/
+
+# OS / Editor
+.DS_Store
+.idea/
+*.swp
+
+# Local test reports
+.vitest/
+
+# Raw Lichess responses downloaded by scripts/empirical-twin-benchmark.ts
+.benchmark-cache/
+
+# Playwright end-to-end output (apps/web/e2e)
+test-results/
+playwright-report/
+
+# Local downloads, research and publication work
+/work/
+/private/
+/training-data/
+/checkpoints/
+/docs/evidence/
+/docs/benchmarks/
+*.ckpt
+*.pt
+*.pth
+*.safetensors
+*.pgn
+!/examples/opponent-twin.pgn
+!/examples/opponent-twin-endgame.pgn
+*.pgn.zst
+*.pgn.gz
+
+# Signing material and local provider credentials
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.pem
+firebase-adminsdk-*.json
+*-firebase-adminsdk-*.json
+service-account*.json

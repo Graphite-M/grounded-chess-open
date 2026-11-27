@@ -1,0 +1,46 @@
+{
+  "parameters": {
+    "hybrid_inference_mode": {
+      "defaultValue": {
+        "value": "prefer_on_device"
+      },
+      "description": "Default Firebase AI Logic hybrid inference routing mode (prefer_on_device | prefer_in_cloud | only_on_device | only_in_cloud).",
+      "valueType": "STRING"
+    },
+    "cloud_fallback_model": {
+      "defaultValue": {
+        "value": "gemini-3.5-flash-lite"
+      },
+      "description": "Fast Gemini cloud fallback model used when Gemini Nano is unavailable on-device.",
+      "valueType": "STRING"
+    },
+    "cloud_deep_review_model": {
+      "defaultValue": {
+        "value": "gemini-3.5-flash-lite"
+      },
+      "description": "Cloud model used for full-game PGN deep review and structured study-plan generation.",
+      "valueType": "STRING"
+    },
+    "deep_review_min_moves": {
+      "defaultValue": {
+        "value": "8"
+      },
+      "description": "Minimum full-game ply/move threshold before enabling cloud deep review.",
+      "valueType": "NUMBER"
+    },
+    "stockfish_quick_ms": {
+      "defaultValue": {
+        "value": "800"
+      },
+      "description": "Quick Stockfish WASM movetime budget in milliseconds for live move grounding.",
+      "valueType": "NUMBER"
+    },
+    "stockfish_deep_ms": {
+      "defaultValue": {
+        "value": "2200"
+      },
+      "description": "Deep Stockfish WASM movetime budget in milliseconds for critical position analysis.",
+      "valueType": "NUMBER"
+    }
+  }
+}

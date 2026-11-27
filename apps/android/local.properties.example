@@ -1,0 +1,17 @@
+# Copy to local.properties (gitignored) to configure local Android SDK and optional Firebase credentials.
+# Alternatively, place google-services.json directly in apps/android/app/google-services.json.
+
+sdk.dir=/opt/homebrew/share/android-commandlinetools
+
+# Optional Firebase project credentials for live Cloud Fallback + Firestore Sync + Remote Config.
+# Leave empty to run in local Demo/Offline mode (still builds and runs cleanly).
+FIREBASE_API_KEY=
+FIREBASE_APP_ID=
+FIREBASE_PROJECT_ID=
+FIREBASE_STORAGE_BUCKET=
+FIREBASE_GCM_SENDER_ID=
+
+# Optional App Check debug token for debug builds (register it first: Firebase console >
+# App Check > Apps > the Android app > Manage debug tokens). Never commit it. Release
+# builds ignore it and use Play Integrity.
+APP_CHECK_DEBUG_TOKEN=

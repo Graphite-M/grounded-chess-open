@@ -1,0 +1,10 @@
+LEM Chess Lite R9 first-party materials
+
+The first-party browser application code and first-party generated R9
+artifacts in apps/r9/, together with the complete R9 engine source and ready
+evaluation weights in engines/r9/, are licensed under Apache License 2.0.
+The license copy is in the companion's LICENSE file.
+
+Third-party software distributed with the companion remains under its own
+license. Its notices and full license texts are retained alongside this
+notice and embedded in the standalone HTML.

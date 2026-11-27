@@ -1,0 +1,17 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "types": [
+      "node"
+    ],
+    "typeRoots": [
+      "../apps/extension/node_modules/@types"
+    ]
+  },
+  "include": [
+    "*.ts",
+    "lib/*.ts"
+  ]
+}

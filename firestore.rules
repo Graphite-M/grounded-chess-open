@@ -1,0 +1,39 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Shared, read-only demo answers for the built-in presets and historical
+    // packs. Anyone may read them. Writes fail closed until the owner
+    // configures a dedicated seeding account in isSeeder().
+    match /publicAiCache/{docId} {
+      allow read: if true;
+      allow create, update: if isSeeder() && isSavedAnswer(docId, request.resource.data);
+      allow delete: if isSeeder();
+    }
+
+    // Set this to the seeding account UID in your own Firebase project before
+    // deploying. The checked-in placeholder deliberately matches no account.
+    function isSeeder() {
+      return request.auth != null && request.auth.uid == "PUBLIC_AI_CACHE_SEEDER_UID_NOT_SET";
+    }
+
+    function isSavedAnswer(docId, data) {
+      return data.keys().hasOnly(['requestId', 'feature', 'inputsHash', 'modelId', 'source', 'payload', 'savedAt', 'schemaVersion'])
+        && data.keys().hasAll(['requestId', 'feature', 'inputsHash', 'modelId', 'source', 'payload', 'savedAt', 'schemaVersion'])
+        && data.requestId is string
+        && data.feature is string
+        && data.inputsHash is string
+        && data.modelId is string
+        && data.source in ['in_cloud', 'on_device']
+        && data.payload is map
+        && data.savedAt is number
+        && data.schemaVersion == 1
+        && data.requestId == data.feature + '--' + data.inputsHash
+        && docId == data.requestId + '--' + data.modelId;
+    }
+  }
+}

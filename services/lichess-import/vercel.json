@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "api/lichess.js": {
+      "maxDuration": 60
+    }
+  }
+}

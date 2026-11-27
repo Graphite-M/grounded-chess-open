@@ -3,7 +3,6 @@ import { FullBookStorageError } from "@grounded-chess/hybrid-ai";
 import {
   DEFAULT_IMPORT_GAMES,
   fetchChessComOpponentGames,
-  fetchLichessOpponentGames,
   parseMultiPgn,
   synthesizeOpponentTwin,
   toOpponentImportErrorState,
@@ -12,6 +11,7 @@ import {
   type OpponentTwinProfile,
 } from "@grounded-chess/chess-core";
 import { buildOpponentGameChoices, selectGamesById } from "./gameSelection";
+import { fetchLichessOpponentGamesViaService } from "./lichessImportService";
 
 export type ClonePlatform = "lichess" | "chesscom" | "pgn";
 
@@ -108,7 +108,7 @@ export function useOpponentImport(options: {
       try {
         const fetcher =
           platform === "lichess"
-            ? fetchLichessOpponentGames
+            ? fetchLichessOpponentGamesViaService
             : fetchChessComOpponentGames;
         const result = await fetcher(username, {
           signal: controller.signal,

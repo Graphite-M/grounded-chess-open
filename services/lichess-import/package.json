@@ -1,0 +1,11 @@
+{
+  "name": "grounded-chess-lichess-import",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "test": "node --test tests/lichess.test.js"
+  }
+}

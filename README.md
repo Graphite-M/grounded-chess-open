@@ -103,7 +103,7 @@ For your own deployment, configure Firebase and App Check using the [development
 - Cloud scouting sends the selected display name, game count, rating or strength level, style figures, and up to four opening summaries. The request uses those structured facts, not the imported PGNs.
 - Firebase sync stores a signed-in player's data under their own user record. Firestore rules restrict each record to that account. Shared demo answers are publicly readable and writes remain closed without a separately configured seeding account.
 - The public Firebase web API key and reCAPTCHA site key are browser identifiers, not administrator credentials. Firebase documents that web API keys can be included in client apps. Apply API restrictions and App Check to the Firebase project. Never publish a Gemini Developer API key or service account credential.
-- Opponent imports use public Chess.com or Lichess game records. Review platform terms before automated imports at scale.
+- The hosted app requests public Chess.com games from Chess.com. For Lichess, the selected username and public game records pass through the [Grounded Chess import service](./services/lichess-import/README.md) on Vercel. The function adds the application’s name to the request and returns the records to the browser. Pasted PGNs are parsed in the browser.
 
 ## Licenses
 

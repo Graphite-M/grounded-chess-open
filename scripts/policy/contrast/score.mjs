@@ -1,5 +1,6 @@
 // Score the two frozen profiles, released baseline, and generic control on the same R9 list.
 import fs from "node:fs";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { createRequire } from "node:module";
@@ -11,7 +12,7 @@ import {
   headCorrection,
 } from "../../../apps/web/src/policy/contrast-head.mjs";
 import { scorePacked, pickPacked } from "./rank.mjs";
-const [folder, features, weightsFile, out, shard = "0", shards = "1"] =
+const [folder, features, weightsFile, out, shard = "0", shards = "1", end] =
   process.argv.slice(2);
 const weights = JSON.parse(fs.readFileSync(weightsFile));
 const selection = JSON.parse(
@@ -37,18 +38,65 @@ if (selection.useHead) {
     Uint8Array.from(asset("human-v1.bin")).buffer,
   );
 }
+// The research evaluation can resume a completed pair only with the same inputs,
+// implementation and outputs. Checksums also protect the independent audit file.
+const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
+const implementation = createHash("sha256");
+for (const file of [
+  import.meta.url,
+  new URL("./rank.mjs", import.meta.url),
+  ...["contrast-head.mjs", "model.mjs", "encoding.mjs"].map(
+    (name) => new URL("../../../apps/web/src/policy/" + name, import.meta.url),
+  ),
+  ...["human-v1.json", "human-v1.bin"].map(
+    (name) =>
+      new URL("../../../apps/web/public/policy/" + name, import.meta.url),
+  ),
+])
+  implementation.update(
+    fs.readFileSync(typeof file === "string" ? new URL(file) : file),
+  );
+implementation.update(JSON.stringify([weights, selection, head]));
+const version = implementation.digest("hex");
+function atomicWrite(file, bytes) {
+  const partial = file + "." + process.pid + ".partial";
+  fs.writeFileSync(partial, bytes);
+  fs.renameSync(partial, file);
+}
+
 const cohort = JSON.parse(fs.readFileSync(path.join(folder, "cohort.json")));
 fs.mkdirSync(out, { recursive: true });
 for (
   let pair = Number(shard);
-  pair < cohort.length / 2;
+  pair <
+  Math.min(cohort.length / 2, end === undefined ? Infinity : Number(end));
   pair += Number(shards)
 ) {
-  const records = JSON.parse(
-    gunzipSync(
-      fs.readFileSync(path.join(features, "pair-" + pair + ".json.gz")),
-    ),
+  const source = fs.readFileSync(
+    path.join(features, "pair-" + pair + ".json.gz"),
   );
+  const stamp = createHash("sha256")
+    .update(version)
+    .update(source)
+    .update(JSON.stringify(cohort.slice(2 * pair, 2 * pair + 2)))
+    .digest("hex");
+  const file = path.join(out, "pair-" + pair + ".json");
+  const headFile = path.join(out, "head-" + pair + ".json.gz");
+  const receipt = path.join(out, "receipt-" + pair + ".json");
+  if (
+    fs.existsSync(receipt) &&
+    fs.existsSync(file) &&
+    (!head || fs.existsSync(headFile))
+  ) {
+    const prior = JSON.parse(fs.readFileSync(receipt));
+    if (
+      prior.stamp === stamp &&
+      prior.scores === digest(fs.readFileSync(file)) &&
+      (!head || prior.head === digest(fs.readFileSync(headFile)))
+    )
+      continue;
+  }
+  const records = JSON.parse(gunzipSync(source));
   if (records.length !== 96)
     throw Error("Expected two complete 48-game records");
   const fits = head
@@ -101,12 +149,12 @@ for (
       ply: r.ply,
     };
   });
-  if (head)
-    fs.writeFileSync(
-      path.join(out, "head-" + pair + ".json.gz"),
-      gzipSync(JSON.stringify(headAudit)),
-    );
-  const f = path.join(out, "pair-" + pair + ".json");
-  fs.writeFileSync(f + ".partial", JSON.stringify(scored));
-  fs.renameSync(f + ".partial", f);
+  const info = { stamp, scores: digest(JSON.stringify(scored)) };
+  if (head) {
+    const packedHead = gzipSync(JSON.stringify(headAudit));
+    atomicWrite(headFile, packedHead);
+    info.head = digest(packedHead);
+  }
+  atomicWrite(file, JSON.stringify(scored));
+  atomicWrite(receipt, JSON.stringify(info));
 }

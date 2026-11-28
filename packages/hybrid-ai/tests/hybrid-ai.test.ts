@@ -1470,13 +1470,37 @@ describe("Firebase App Check stages and model allowlist", () => {
     ).toEqual({ mode: "recaptcha_v3", siteKey: "v3-key", warning: null });
   });
 
-  it("uses the debug token in dev builds, with or without a token", () => {
+  it("uses configured reCAPTCHA in dev web without an explicit debug token", () => {
+    expect(
+      resolveAppCheckPlan({ isDev: true, isExtension: false, recaptchaEnterpriseSiteKey: "enterprise-key" }),
+    ).toEqual({ mode: "recaptcha_enterprise", siteKey: "enterprise-key", warning: null });
     expect(
       resolveAppCheckPlan({ isDev: true, isExtension: false, recaptchaSiteKey: "v3-key" }),
-    ).toMatchObject({ mode: "debug_token", debugToken: true, attestation: "recaptcha_v3" });
+    ).toEqual({ mode: "recaptcha_v3", siteKey: "v3-key", warning: null });
+  });
+
+  it("keeps explicit debug-token opt-in and keyless dev behavior", () => {
     expect(
-      resolveAppCheckPlan({ isDev: true, isExtension: false, debugToken: "tok" }),
-    ).toMatchObject({ mode: "debug_token", debugToken: "tok", attestation: "none" });
+      resolveAppCheckPlan({
+        isDev: true,
+        isExtension: false,
+        debugToken: "registered-token",
+        recaptchaEnterpriseSiteKey: "enterprise-key",
+      }),
+    ).toMatchObject({
+      mode: "debug_token",
+      debugToken: "registered-token",
+      attestation: "recaptcha_enterprise",
+    });
+    expect(
+      resolveAppCheckPlan({ isDev: true, isExtension: false, debugToken: true, recaptchaSiteKey: "v3-key" }),
+    ).toMatchObject({ mode: "debug_token", debugToken: true, attestation: "recaptcha_v3" });
+    expect(resolveAppCheckPlan({ isDev: true, isExtension: false })).toMatchObject({
+      mode: "debug_token",
+      debugToken: true,
+      attestation: "none",
+      siteKey: null,
+    });
   });
 
   it("does not configure App Check from a debug token in a production web build", () => {
@@ -1490,6 +1514,13 @@ describe("Firebase App Check stages and model allowlist", () => {
   });
 
   it("never uses reCAPTCHA in the extension and needs a debug token there", () => {
+    expect(
+      resolveAppCheckPlan({
+        isDev: true,
+        isExtension: true,
+        recaptchaEnterpriseSiteKey: "enterprise-key",
+      }),
+    ).toMatchObject({ mode: "debug_token", debugToken: true, attestation: "none", siteKey: null });
     expect(
       resolveAppCheckPlan({
         isDev: false,

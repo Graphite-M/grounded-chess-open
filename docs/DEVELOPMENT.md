@@ -11,7 +11,7 @@
 
 ```bash
 pnpm install
-cp .env.example .env   # optional: configure your own Firebase web app
+cp .env.example .env.development.local   # optional: configure your own Firebase web app
 pnpm dev               # http://localhost:5173
 ```
 
@@ -23,13 +23,13 @@ To build Android, configure a JDK and Android SDK, then run `gradle :app:assembl
 
 ## Firebase configuration
 
-The tracked `.env.example` and `.env.production.example` files contain empty fields only. Supply configuration for a Firebase project you own. This checkout has no `.firebaserc` project alias; every Firebase deploy command must specify your project with `--project YOUR_FIREBASE_PROJECT_ID`, or you can create a local alias with the Firebase CLI.
+The tracked `.env.example` and `.env.production.example` files contain empty fields only. Use `.env.development.local` for local browser development and `.env.production.local` for production builds; both are git-ignored. Supply configuration for a Firebase project you own. This checkout has no `.firebaserc` project alias; every Firebase deploy command must specify your project with `--project YOUR_FIREBASE_PROJECT_ID`, or you can create a local alias with the Firebase CLI.
 
-Enable AI Logic, Authentication, Firestore, Remote Config, and App Check in your Firebase project. Use a development App Check debug token only in local development. A production web build rejects any non-empty `VITE_FIREBASE_APPCHECK_DEBUG_TOKEN`; configure a reCAPTCHA site key instead. Android release builds use Play Integrity. The extension accepts a registered debug token only through its options page.
+Enable AI Logic, Authentication, Firestore, Remote Config, and App Check in your Firebase project. For local browser development, use a separate Firebase web app and reCAPTCHA key restricted to `localhost`; configure an Enterprise or v3 site key to use the real provider. When Firebase is configured without a site key, the SDK's debug provider is used; setting `VITE_FIREBASE_APPCHECK_DEBUG_TOKEN` explicitly opts into that provider, or supplies a registered debug token. A production web build rejects any non-empty `VITE_FIREBASE_APPCHECK_DEBUG_TOKEN`; configure a reCAPTCHA site key for the production domain instead. Android release builds use Play Integrity. The extension accepts a registered debug token only through its options page.
 
 `remoteconfig.template.json` is a template for Grounded Chess parameters. When configuring a Firebase project that already serves other applications, merge these parameters with its existing Remote Config template before deployment; do not replace other applications' settings with this file.
 
-Firebase client configuration is public browser configuration, not a secret. On Firebase Hosting web.app and firebaseapp.com origins, the app obtains the API key and remaining client configuration at runtime from the same-origin `/__/firebase/init.json` endpoint. The web app ID and project ID are supplied as build-time identifiers because Firebase Hosting's response may omit the app ID. The app checks the hostname, requires HTTPS, rejects redirects, caps the response size, and verifies that the runtime project matches the expected project. Local previews still use `.env`; browser extensions use their own environment and never use the Hosting endpoint. The SDK's Firebase API key is still visible to anyone using the hosted app, as required by the Firebase web SDK. Restrict it to Firebase services in Google Cloud. Never include a Gemini Developer API key, service-account credential, App Check debug token, or other secret in the web build.
+Firebase client configuration is public browser configuration, not a secret. On Firebase Hosting web.app and firebaseapp.com origins, the app obtains the API key and remaining client configuration at runtime from the same-origin `/__/firebase/init.json` endpoint. The web app ID and project ID are supplied as build-time identifiers because Firebase Hosting's response may omit the app ID. The app checks the hostname, requires HTTPS, rejects redirects, caps the response size, and verifies that the runtime project matches the expected project. Local previews use `.env.development.local`; browser extensions use their own environment and never use the Hosting endpoint. The SDK's Firebase API key is still visible to anyone using the hosted app, as required by the Firebase web SDK. Restrict it to Firebase services in Google Cloud. Never include a Gemini Developer API key, service-account credential, App Check debug token, or other secret in the web build.
 
 For the hosted coach, register the web app and Firebase Hosting site in the same project, enable AI Logic, Authentication, Firestore, Remote Config, and App Check, and allow the deployed Hosting origin in Authentication and App Check. Configure a reCAPTCHA site key for that origin through the build environment. A reCAPTCHA site key is public and can be bundled, while its matching secret stays in Google Cloud. Choose the Firebase project explicitly:
 
@@ -52,7 +52,7 @@ The optional `publicAiCache` collection contains shared scouting answers. Anyone
 
 To seed a cache in a Firebase project you own:
 
-1. Configure `.env` with your own Firebase web app and App Check debug token.
+1. Configure a repository-root `.env` file with your own Firebase web app and a registered App Check debug token. The seeding script reads `.env` or shell environment variables; browser development uses `.env.development.local` instead.
 2. Run `pnpm seed:ai-cache` without flags. This is a dry run: it signs in anonymously and prints the account UID and the plan, but asks no model and writes nothing.
 3. Put that UID into the `isSeeder()` check in `firestore.rules` locally. Keep the UID out of committed source.
 4. Deploy only the rules to your explicitly selected project: `npx firebase-tools deploy --only firestore:rules --project YOUR_FIREBASE_PROJECT_ID`.

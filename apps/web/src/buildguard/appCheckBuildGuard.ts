@@ -15,7 +15,7 @@ export function appCheckBuildGuardError(mode: string, env: AppCheckBuildEnv): st
   if (!hasValue(env.VITE_FIREBASE_APPCHECK_DEBUG_TOKEN)) return null;
   return (
     "Production build refused: VITE_FIREBASE_APPCHECK_DEBUG_TOKEN is set. A debug token would be " +
-    "public in the hosted bundle. Remove it from the production environment (.env.production, " +
+    "public in the hosted bundle. Remove it from the production environment (.env.production.local, " +
     "shell, or CI variables) and use a reCAPTCHA site key instead."
   );
 }

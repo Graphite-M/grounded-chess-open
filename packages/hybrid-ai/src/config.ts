@@ -358,8 +358,9 @@ export interface AppCheckPlanInput {
 
 /**
  * Chooses the App Check provider for the two stages:
- * - DEV (local `pnpm dev`): debug token mode; a real reCAPTCHA provider is still
- *   attached when a key exists, otherwise a script-free placeholder.
+ * - DEV web (`pnpm dev`): use configured reCAPTCHA when no debug token was
+ *   explicitly requested; otherwise use debug-token mode. With no reCAPTCHA
+ *   key, blank debug-token configuration keeps the generated-token workflow.
  * - PROD web (Firebase Hosting build): ReCaptchaEnterpriseProvider when
  *   VITE_RECAPTCHA_ENTERPRISE_SITE_KEY is set, else ReCaptchaV3Provider when
  *   VITE_RECAPTCHA_SITE_KEY is set. Public web builds never use a debug token;
@@ -397,11 +398,16 @@ export function resolveAppCheckPlan(input: AppCheckPlanInput): AppCheckPlan {
     };
   }
 
-  if (input.isDev) {
+  if (input.isDev && (token !== null || (!enterpriseKey && !v3Key))) {
+    const attestation = enterpriseKey
+      ? "recaptcha_enterprise"
+      : v3Key
+        ? "recaptcha_v3"
+        : "none";
     return {
       mode: "debug_token",
       debugToken: token ?? true,
-      attestation: enterpriseKey ? "recaptcha_enterprise" : v3Key ? "recaptcha_v3" : "none",
+      attestation,
       siteKey: enterpriseKey ?? v3Key,
       warning: null,
     };

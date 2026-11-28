@@ -3,8 +3,8 @@ import { build as viteBuild, defineConfig, type Plugin } from "vite";
 
 /**
  * The extension's App Check debug token is entered by the tester in the
- * options page and kept in chrome.storage.local. A token in .env (used by the
- * web dev build) must never be baked into the extension bundle, so it is
+ * options page and kept in chrome.storage.local. A token in the web app's
+ * environment file must never be baked into the extension bundle, so it is
  * replaced with an empty string in every extension build.
  */
 const NO_BUILT_IN_DEBUG_TOKEN = {

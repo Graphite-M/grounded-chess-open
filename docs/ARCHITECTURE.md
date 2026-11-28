@@ -28,7 +28,7 @@ The Hybrid AI drawer reports the source of an answer and why a fallback was used
 | :--- | :--- |
 | AI Logic | On-device and cloud model requests |
 | Remote Config | Inference mode, allowed cloud models, and engine budgets |
-| App Check | reCAPTCHA for hosted web builds; debug tokens for local development and the extension options page; Play Integrity for Android releases |
+| App Check | reCAPTCHA for hosted web builds and configured local browser development; debug tokens for explicit or keyless local development and the extension options page; Play Integrity for Android releases |
 | Auth and Firestore | Account sync for games, drills, twins, telemetry, and saved answers; read-only shared demo answers |
 | Hosting | Web app and service worker |
 

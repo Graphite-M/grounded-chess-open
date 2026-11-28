@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { InferenceMode, InferenceSource, type AI, type HybridParams } from "firebase/ai";
 import {
   buildAiCacheRequest,
@@ -43,7 +43,11 @@ afterEach(() => {
 describe("A rejected Gemini Nano answer goes to the cloud", () => {
   it("asks the routed cloud model once and shows its checked answer", async () => {
     const telemetry = new TelemetryLog(10);
-    const { coach, calls } = scriptedCoach([NANO_REPLY, CLOUD_GROUNDED], telemetry);
+    const checkCloudReadiness = vi.fn(async () => ({ state: "accepted" as const }));
+    const { coach, calls } = scriptedCoach([NANO_REPLY, CLOUD_GROUNDED], telemetry, {
+      onDeviceReady: async () => true,
+      cloudReadiness: checkCloudReadiness,
+    });
     const answer = await coach.explainInGameFeedback(HANGING_ROOK);
 
     expect(calls.map((c) => c.mode)).toEqual([
@@ -75,6 +79,7 @@ describe("A rejected Gemini Nano answer goes to the cloud", () => {
     expect(summary.rejectedAnswers).toBe(1);
     expect(summary.moveCheckPassRate).toBe(0.5);
     expect(summary.lastSource).toBe("in_cloud");
+    expect(checkCloudReadiness).toHaveBeenCalledTimes(2);
   });
 
   it("asks the cloud in the On-Device mode as well", async () => {

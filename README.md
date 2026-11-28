@@ -36,6 +36,8 @@ Open the demo and choose **Change / Clone → Clone Player**. You can try all th
 
 **Compare two endgame styles.** Choose **Compare R9 styles** on the main board. From the same position, profile A plays **Qf6+** and profile B plays **Qe4**. Both force mate in five. Defend as Black, then return to your own game.
 
+**Try the Gemini coach without signing in.** Open **Hybrid AI**, choose **Cloud**, then return to the board and play a move. Once Stockfish has checked it, choose **Explain my move**. The source beside the lesson tells you who answered. **Cloud** names the Gemini model. **Offline coach (no AI)** means the app explained the position using engine facts. Open **Hybrid AI → Route log** to see what happened.
+
 ## How it works
 
 | On the board | Who makes the decision |

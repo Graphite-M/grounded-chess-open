@@ -182,7 +182,7 @@ describe("Offline answers come from Gemini Nano on this device or the offline co
     expect(calls[0].mode).toBe(InferenceMode.ONLY_ON_DEVICE);
     expect(review.inferenceSource).toBe("deterministic_fallback");
     expect(review.fallbackReason).toBe(
-      "Offline, so no cloud model was asked. Gemini Nano could not answer (The model crashed). The offline coach answered.",
+      "Offline, so no cloud model was asked. Gemini Nano could not answer. The offline coach answered.",
     );
   });
 
@@ -234,7 +234,7 @@ describe("Offline answers come from Gemini Nano on this device or the offline co
     expect(calls).toHaveLength(1);
     expect(answer.inferenceSource).toBe("deterministic_fallback");
     expect(answer.fallbackReason).toBe(
-      "Gemini Nano could not answer (The service is unable to create new session). Simulated offline, so no cloud model was asked. The offline coach answered.",
+      "Gemini Nano could not answer. Simulated offline, so no cloud model was asked. The offline coach answered.",
     );
   });
 });

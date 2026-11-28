@@ -270,12 +270,12 @@ describe("Errors that are never retried", () => {
     [
       "permission denied",
       fetchError(403, "Permission denied on resource project."),
-      "gemini-3.5-flash-lite refused access (403: Permission denied on resource project).",
+      "gemini-3.5-flash-lite refused access (403).",
     ],
     [
       "missing credentials",
       fetchError(401, "Request is missing required authentication credential."),
-      "gemini-3.5-flash-lite refused access (401: Request is missing required authentication credential).",
+      "gemini-3.5-flash-lite refused access (401).",
     ],
     [
       "network error",

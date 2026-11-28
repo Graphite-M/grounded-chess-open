@@ -61,7 +61,7 @@ describe("Gemini Nano answers first when it is downloaded and the prompt fits", 
     ]);
     expect(report.inferenceSource).toBe("in_cloud");
     expect(report.fallbackReason).toBe(
-      "Gemini Nano could not answer (The model process crashed). gemini-4-hydrogen answered instead.",
+      "Gemini Nano could not answer. gemini-4-hydrogen answered instead.",
     );
   });
 

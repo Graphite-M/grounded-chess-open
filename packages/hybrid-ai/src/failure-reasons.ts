@@ -79,17 +79,6 @@ function errorMessage(err: unknown): string {
   return String(err);
 }
 
-/** The server's own message inside an SDK fetch error, first sentence only. */
-function serverSentence(message: string): string {
-  const afterStatus = /\]\s*([^]*)$/.exec(message)?.[1] ?? message;
-  const withoutCode = afterStatus.replace(/\s*\(AI\/[a-z-]+\)\s*$/i, "").trim();
-  const first = (/^(.*?[.!?])(?:\s|$)/.exec(withoutCode)?.[1] ?? withoutCode).replace(
-    /[.!?]$/,
-    "",
-  );
-  return first.length > 140 ? `${first.slice(0, 137)}…` : first;
-}
-
 function isTimeout(err: unknown): boolean {
   return (
     err instanceof Error &&
@@ -176,7 +165,7 @@ export function describeModelFailure(
   if (place === "on_device") {
     return {
       ...base,
-      reason: `${name} could not answer (${serverSentence(errorMessage(err))}).`,
+      reason: `${name} could not answer.`,
       tryAnotherModel: true,
       retrySameAfterMs: null,
     };
@@ -191,16 +180,7 @@ export function describeModelFailure(
     };
   }
 
-  if (!(err instanceof AIError)) {
-    return {
-      ...base,
-      reason: `${name} failed (${serverSentence(errorMessage(err))}).`,
-      tryAnotherModel: true,
-      retrySameAfterMs: null,
-    };
-  }
-
-  if (err.code === AIErrorCode.API_NOT_ENABLED) {
+  if (err instanceof AIError && err.code === AIErrorCode.API_NOT_ENABLED) {
     return {
       ...base,
       reason: "Firebase AI Logic is not enabled for this project.",
@@ -209,8 +189,24 @@ export function describeModelFailure(
     };
   }
 
+  if (!(err instanceof AIError)) {
+    if (/failed to fetch|networkerror|network request failed|load failed/i.test(errorMessage(err))) {
+      return {
+        ...base,
+        reason: "Could not reach the cloud (network error).",
+        tryAnotherModel: false,
+        retrySameAfterMs: null,
+      };
+    }
+    return {
+      ...base,
+      reason: `${name} failed.`,
+      tryAnotherModel: true,
+      retrySameAfterMs: null,
+    };
+  }
+
   const status = err.customErrorData?.status;
-  const sentence = serverSentence(err.message);
   if (status === 429) {
     const delay = retryInfoDelayMs(err);
     const span = quotaWindow(err);
@@ -235,7 +231,7 @@ export function describeModelFailure(
       ...base,
       reason: appCheck
         ? `App Check rejected the request to ${name} (${status}).`
-        : `${name} refused access (${status}: ${sentence}).`,
+        : `${name} refused access (${status}).`,
       tryAnotherModel: false,
       retrySameAfterMs: null,
     };
@@ -251,7 +247,7 @@ export function describeModelFailure(
   if (status !== undefined) {
     return {
       ...base,
-      reason: `${name} rejected the request (${status}: ${sentence}).`,
+      reason: `${name} rejected the request (${status}).`,
       tryAnotherModel: true,
       retrySameAfterMs: null,
     };
@@ -259,7 +255,7 @@ export function describeModelFailure(
   if (err.code === AIErrorCode.RESPONSE_ERROR) {
     return {
       ...base,
-      reason: `${name} blocked its answer (${sentence}).`,
+      reason: `${name} blocked its answer.`,
       tryAnotherModel: true,
       retrySameAfterMs: null,
     };
@@ -274,7 +270,7 @@ export function describeModelFailure(
   }
   return {
     ...base,
-    reason: `${name} failed (${sentence}).`,
+    reason: `${name} failed.`,
     tryAnotherModel: true,
     retrySameAfterMs: null,
   };

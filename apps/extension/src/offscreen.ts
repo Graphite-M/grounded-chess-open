@@ -176,6 +176,7 @@ async function ensureServices(): Promise<GroundedFirebaseServices> {
         ai: initialized.ai,
         policy: initialized.policy,
         modeOverride,
+        cloudReadiness: initialized.checkAppCheckToken,
         onDeviceApiAvailable: () => getChromeLanguageModelAPI() !== null,
         // Saved answers (this account's and the shared demo answers), shown
         // labelled as saved when no model answers.

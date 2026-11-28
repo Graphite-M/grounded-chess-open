@@ -173,7 +173,7 @@ describe("Cloud fallback chain", () => {
     expect(answer.inferenceSource).toBe("in_cloud");
     expect(answer.modelId).toBe("gemini-3.5-flash-lite");
     expect(answer.fallbackReason).toBe(
-      "Gemini Nano could not answer (The service is unable to create new session). gemini-3.5-flash-lite answered instead.",
+      "Gemini Nano could not answer. gemini-3.5-flash-lite answered instead.",
     );
   });
 
@@ -298,7 +298,7 @@ describe("Plain-English failure reasons", () => {
         "gemini-4-hydrogen",
       ).reason,
     ).toBe(
-      "gemini-4-hydrogen rejected the request (400: Thinking level MINIMAL is not supported for this model).",
+      "gemini-4-hydrogen rejected the request (400).",
     );
     expect(
       describeModelFailure(

@@ -125,6 +125,7 @@ import {
 } from "./live-teaching.js";
 import type {
   AnswerProvenance,
+  AppCheckTokenCheck,
   CloudBlock,
   CoachInferenceSource,
   CoachModeOverride,
@@ -472,6 +473,8 @@ export interface HybridChessCoachOptions {
    * every model call. Defaults to "offline" whenever `isOnline` returns false.
    */
   cloudBlock?: () => CloudBlock | null;
+  /** Revalidates App Check before a cloud-capable attempt. Omit for legacy/offline callers. */
+  cloudReadiness?: () => Promise<AppCheckTokenCheck>;
   modelFactory?: HybridModelFactory;
   /** Whether Chrome's on-device model API exists here; detected at runtime by default. */
   onDeviceApiAvailable?: () => boolean;
@@ -509,6 +512,8 @@ export interface HybridChessCoachOptions {
  * short deadline of its own: the offline coach answers if it takes longer.
  */
 export const SAVED_ANSWER_LOOKUP_MS = 4_000;
+/** Maximum time a cloud-capable first request waits for Firebase configuration and policy. */
+export const SERVICE_STARTUP_WAIT_MS = 12_000;
 
 /**
  * Streaming progress. Raw model text never leaves the coach: `verifiedPreview`
@@ -927,6 +932,8 @@ export class HybridChessCoach {
   private readonly checkOnDeviceApi: () => boolean;
   private readonly checkOnDeviceReady: () => Promise<boolean>;
   private readonly readCloudBlock: () => CloudBlock | null;
+  private checkCloudReadiness: (() => Promise<AppCheckTokenCheck>) | null;
+  private serviceStartup: Promise<unknown> | null = null;
   private readonly wait: (ms: number, signal?: AbortSignal) => Promise<void>;
   private readonly callDeadlinesMs: Readonly<Record<TelemetryTask, number>>;
   private readonly firstOnDeviceDeadlineMs: number;
@@ -954,6 +961,7 @@ export class HybridChessCoach {
     this.checkOnDeviceReady = options.onDeviceReady ?? defaultOnDeviceReady;
     this.readCloudBlock =
       options.cloudBlock ?? (() => (checkOnline() ? null : "offline"));
+    this.checkCloudReadiness = options.cloudReadiness ?? null;
     this.wait = options.wait ?? defaultWait;
     this.callDeadlinesMs = { ...DEFAULT_CALL_DEADLINES_MS, ...options.callDeadlinesMs };
     this.firstOnDeviceDeadlineMs = options.firstOnDeviceDeadlineMs ?? FIRST_ON_DEVICE_DEADLINE_MS;
@@ -970,6 +978,14 @@ export class HybridChessCoach {
 
   setAI(ai: AI | null): void {
     this.ai = ai;
+  }
+
+  setCloudReadiness(check: () => Promise<AppCheckTokenCheck>): void {
+    this.checkCloudReadiness = check;
+  }
+
+  setServiceStartup(startup: Promise<unknown>): void {
+    this.serviceStartup = startup;
   }
 
   getModeOverride(): CoachModeOverride {
@@ -1153,15 +1169,35 @@ export class HybridChessCoach {
    * limits): the offline coach then answers at once.
    */
   async expectedAnswerer(task: TelemetryTask): Promise<string | null> {
-    const cloudBlock = this.readCloudBlock();
-    const onDeviceApiAvailable = this.checkOnDeviceApi();
-    const routing = resolveRoutingDecision({
+    let cloudBlock = this.readCloudBlock();
+    let onDeviceApiAvailable = this.checkOnDeviceApi();
+    let routing = resolveRoutingDecision({
       task,
       overrideMode: this.modeOverride,
       policy: this.policy,
       isOnline: cloudBlock === null,
       onDeviceApiAvailable,
     });
+    if (
+      routing.cloudAllowed &&
+      this.serviceStartup &&
+      (this.ai === null || this.checkCloudReadiness === null)
+    ) {
+      await runWithLimit(
+        SERVICE_STARTUP_WAIT_MS,
+        undefined,
+        this.serviceStartup,
+      ).catch(() => undefined);
+      cloudBlock = this.readCloudBlock();
+      onDeviceApiAvailable = this.checkOnDeviceApi();
+      routing = resolveRoutingDecision({
+        task,
+        overrideMode: this.modeOverride,
+        policy: this.policy,
+        isOnline: cloudBlock === null,
+        onDeviceApiAvailable,
+      });
+    }
     const place = await this.expectedPlace({
       mode: routing.sdkMode,
       modeLabel: routing.requestedModeLabel,
@@ -1467,29 +1503,110 @@ export class HybridChessCoach {
     const chain = { task: params.task, notes, state, routing, stepMs };
 
     while (attempt) {
+      const current: ModelAttempt = attempt;
       state.calls++;
       // Only the first step can be the first on-device request; a later step is a cloud step.
-      if (state.calls === 1 && (await this.expectedPlace(attempt)) === "on_device") {
+      if (state.calls === 1 && (await this.expectedPlace(current)) === "on_device") {
         stepMs = this.onDeviceStepMs(params.task, context);
         chain.stepMs = stepMs;
         state.stepStartedAt = this.now();
       }
-      const deadline: CallDeadline = {
+      let deadline: CallDeadline = {
+        remainingMs: state.stepStartedAt + stepMs - this.now(),
+        stepMs,
+      };
+      const expectedPlace = await this.expectedPlace(current);
+      let attemptForCall = current;
+      const useLocalOnlyAttempt = (): void => {
+        attemptForCall = {
+          ...current,
+          mode: InferenceMode.ONLY_ON_DEVICE,
+          modeLabel: "only_on_device",
+        };
+        stepMs = usualStepMs;
+        chain.stepMs = stepMs;
+        state.stepStartedAt = this.now();
+        deadline = { remainingMs: stepMs, stepMs };
+      };
+      const usePreferredLocalFallback = async (): Promise<boolean> => {
+        if (
+          (current.modeLabel !== "prefer_in_cloud" &&
+            current.modeLabel !== "prefer_on_device") ||
+          !this.checkOnDeviceApi()
+        ) {
+          return false;
+        }
+        const ready = await this.checkOnDeviceReady().catch(() => false);
+        if (!ready) return false;
+        useLocalOnlyAttempt();
+        return true;
+      };
+      const localFirstHybrid =
+        current.modeLabel === "prefer_on_device" && expectedPlace === "on_device";
+      if (current.modeLabel !== "only_on_device" && this.checkCloudReadiness !== null) {
+        try {
+          const appCheck = await runWithDeadline(
+            deadline,
+            "in_cloud",
+            params.signal,
+            () => this.checkCloudReadiness!(),
+          );
+          if (appCheck.state !== "accepted") {
+            notes.push(
+              appCheck.state === "rejected"
+                ? appCheck.reason
+                : "App Check is unavailable. The cloud was not contacted.",
+            );
+            if (localFirstHybrid) {
+              useLocalOnlyAttempt();
+            } else if (!(await usePreferredLocalFallback())) {
+              attempt = null;
+              break;
+            }
+          }
+        } catch (err) {
+          if (params.signal?.aborted) throw err;
+          notes.push(
+            err instanceof ModelDeadlineError
+              ? `App Check did not become ready within ${formatDeadline(deadline.stepMs)}. The cloud was not contacted.`
+              : "App Check could not be checked. The cloud was not contacted.",
+          );
+          if (localFirstHybrid) {
+            useLocalOnlyAttempt();
+          } else if (!(await usePreferredLocalFallback())) {
+            attempt = null;
+            break;
+          }
+        }
+      }
+      const currentCloudBlock = this.readCloudBlock();
+      if (currentCloudBlock !== null && attemptForCall.modeLabel !== "only_on_device") {
+        notes.push(describeCloudBlock(currentCloudBlock));
+        if (localFirstHybrid) {
+          useLocalOnlyAttempt();
+        } else if (!(await usePreferredLocalFallback())) {
+          attempt = null;
+          break;
+        }
+      }
+      // App Check may have used part of the step deadline. Apply only the
+      // remaining time to the model call, including when the token was cached.
+      deadline = {
         remainingMs: state.stepStartedAt + stepMs - this.now(),
         stepMs,
       };
       let planned: PlannedAttempt | null;
       try {
-        const reply: ModelReply = await this.callModel(ai, attempt, params, deadline);
-        if (reply.source === "in_cloud") countCloudCall(attempt.cloudModel);
+        const reply: ModelReply = await this.callModel(ai, attemptForCall, params, deadline);
+        if (reply.source === "in_cloud") countCloudCall(current.cloudModel);
         if (reply.source === "on_device") this.deviceLoaded = true;
-        const verdict: ReplyVerdict<TPayload> = this.judgeReply(params, reply, attempt.cloudModel);
+        const verdict: ReplyVerdict<TPayload> = this.judgeReply(params, reply, current.cloudModel);
         if ("outcome" in verdict) {
           const outcome: ModelOutcome<TPayload> = verdict.outcome;
           const earlier = rejectedOnDevice ? { rejectedOnDevice } : {};
           if (outcome.kind === "accepted") {
             return reply.source === "in_cloud"
-              ? { ...outcome, ...earlier, cloudTries: state.cloudCalls.get(attempt.cloudModel) }
+              ? { ...outcome, ...earlier, cloudTries: state.cloudCalls.get(current.cloudModel) }
               : { ...outcome, ...earlier };
           }
           notes.push(
@@ -1497,19 +1614,18 @@ export class HybridChessCoach {
           );
           planned = rejectedOnDevice
             ? null
-            : this.planCloudAfterRejection(outcome, attempt, state, routing);
+            : this.planCloudAfterRejection(outcome, current, state, routing);
           if (!planned) return { ...outcome, ...earlier };
           rejectedOnDevice = outcome;
         } else {
-          planned = this.planAfterFailure(verdict.failure, undefined, chain);
+          planned = this.planAfterFailure(verdict.failure, chain);
         }
       } catch (err) {
         // Only the caller's own cancellation stops the chain; an SDK timeout is a failure.
         if (params.signal?.aborted) throw err;
-        const place = failedAttemptPlace(err, attempt.modeLabel);
-        if (place === "in_cloud") countCloudCall(attempt.cloudModel);
-        // The raw SDK error goes to the console log only; the UI shows the plain reason.
-        planned = this.planAfterFailure(describeModelFailure(err, place, attempt.cloudModel), err, chain);
+        const place = failedAttemptPlace(err, attemptForCall.modeLabel);
+        if (place === "in_cloud") countCloudCall(current.cloudModel);
+        planned = this.planAfterFailure(describeModelFailure(err, place, current.cloudModel), chain);
       }
 
       attempt = planned?.attempt ?? null;
@@ -1538,11 +1654,10 @@ export class HybridChessCoach {
   /** Notes a failed call in the route log and plans the next call, if any. */
   private planAfterFailure(
     failure: ModelFailure,
-    rawError: unknown,
     chain: { task: TelemetryTask; notes: string[]; state: ChainState; routing: RoutingDecision; stepMs: number },
   ): PlannedAttempt | null {
     chain.notes.push(failure.reason);
-    log.warn(`${chain.task}: ${failure.reason}`, rawError);
+    log.warn(`${chain.task}: ${failure.reason}`);
     if (failure.retrySameAfterMs !== null) chain.state.stepSawBusy = true;
     return this.planNextAttempt(failure, chain.state, chain.routing, chain.stepMs);
   }
@@ -1666,8 +1781,8 @@ export class HybridChessCoach {
           schemaVersion: AI_CACHE_SCHEMA_VERSION,
         }),
       )
-      .catch((err: unknown) => {
-        log.warn(`${params.task}: the answer could not be saved for later.`, err);
+      .catch(() => {
+        log.warn(`${params.task}: the answer could not be saved for later.`);
       });
     this.pendingSaves.add(save);
     void save.finally(() => this.pendingSaves.delete(save));
@@ -1697,7 +1812,7 @@ export class HybridChessCoach {
       hits = hits.filter((hit) => hit.entry.requestId === request.requestId);
     } catch (err) {
       if (params.signal?.aborted) throw err;
-      log.warn(`${params.task}: ${SAVED_ANSWERS_UNREADABLE_REASON}`, err);
+      log.warn(`${params.task}: ${SAVED_ANSWERS_UNREADABLE_REASON}`);
       notes.push(SAVED_ANSWERS_UNREADABLE_REASON);
       return null;
     }
@@ -1736,6 +1851,35 @@ export class HybridChessCoach {
     params: GroundedTaskParams<TPayload>,
   ): Promise<TPayload & AnswerProvenance> {
     const startMs = Date.now();
+    let startupNote: string | null = null;
+    const startupCloudBlock = this.readCloudBlock();
+    const startupRoute = resolveRoutingDecision({
+      task: params.task,
+      overrideMode: this.modeOverride,
+      policy: this.policy,
+      isOnline: startupCloudBlock === null,
+      onDeviceApiAvailable: this.checkOnDeviceApi(),
+      totalPlies: params.totalPlies,
+    });
+    if (
+      startupRoute.cloudAllowed &&
+      this.serviceStartup &&
+      (this.ai === null || this.checkCloudReadiness === null)
+    ) {
+      try {
+        await runWithLimit(
+          Math.min(SERVICE_STARTUP_WAIT_MS, this.deadlineFor(params.task)),
+          params.signal,
+          this.serviceStartup,
+        );
+      } catch (err) {
+        if (params.signal?.aborted) throw err;
+        startupNote =
+          err instanceof StepLimitError
+            ? "Firebase services did not become ready in time. The local engine is still available."
+            : "Firebase services could not be started. The local engine is still available.";
+      }
+    }
     const online = this.checkOnline();
     const cloudBlock = this.readCloudBlock();
     const onDeviceApiAvailable = this.checkOnDeviceApi();
@@ -1755,6 +1899,7 @@ export class HybridChessCoach {
     // While the cloud is off limits the route log always says so first, even
     // when Gemini Nano answers, so a demo of offline mode is never ambiguous.
     const notes: string[] = cloudBlock === null ? [] : [describeCloudBlock(cloudBlock)];
+    if (startupNote) notes.push(startupNote);
     const context: RunContext = { firstDeviceDeadlineMs: null };
     const outcome =
       cloudBlock !== null

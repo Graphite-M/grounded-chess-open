@@ -76,7 +76,7 @@ const BOTH_MODELS_FAIL = [
 ];
 const BOTH_MODELS_FAIL_NOTE =
   "gemini-4-hydrogen is over its request quota (429). " +
-  "gemini-3.5-flash-lite rejected the request (400: Request contains an invalid argument).";
+  "gemini-3.5-flash-lite rejected the request (400).";
 
 describe("Primary → Fallback → saved answer → offline coach", () => {
   it("does not reuse a built-in agent report cached with the retired Lichess-fit claims", async () => {

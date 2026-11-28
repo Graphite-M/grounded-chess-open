@@ -424,12 +424,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // Sign in (anonymously by default). A failure is shown in the drawer and
     // retried a few times, and again whenever the browser comes back online.
     const signIn = async (store: GroundedSyncStore): Promise<void> => {
-      const initRes = await store.init();
+      const initRes = await store.init().catch(() => ({
+        uid: "local-demo-user",
+        mode: "local_storage" as const,
+        user: null,
+        error: "Firebase sync could not be initialized.",
+      }));
       if (!active) return;
       setSyncMode(initRes.mode);
       setSyncInitialized(true);
       setAuthUser(initRes.user);
-      setAuthError(initRes.error);
+      setAuthError(
+        initRes.error ? "Firebase sync could not be initialized." : null,
+      );
       setSyncVersion((v) => v + 1);
       if (initRes.error && retryIndex < SIGN_IN_RETRY_DELAYS_MS.length) {
         const delay = SIGN_IN_RETRY_DELAYS_MS[retryIndex++];
@@ -441,12 +448,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
     };
 
-    initGroundedFirebase(undefined, { loadHostingConfig: true })
-      .then(async (svc) => {
-        if (!active) return;
+    const startup = initGroundedFirebase(undefined, { loadHostingConfig: true })
+      .then((svc) => {
+        if (!active) return null;
         setServices(svc);
         setPolicy(svc.policy);
         coachRef.current?.setAI(svc.ai);
+        coachRef.current?.setCloudReadiness(svc.checkAppCheckToken);
         coachRef.current?.updatePolicy(svc.policy);
 
         const store = new GroundedSyncStore({
@@ -475,16 +483,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
           removeOnlineListener = () => window.removeEventListener("online", onOnline);
         }
 
-        await signIn(store);
+        // Auth and Firestore sync start in the background; the coach needs the
+        // Firebase services and Remote Config policy, not a signed-in user.
+        void signIn(store).catch(() => {
+          if (!active) return;
+          setSyncMode("local_storage");
+          setSyncInitialized(true);
+          setAuthError("Firebase sync could not be initialized.");
+          setSyncVersion((version) => version + 1);
+        });
+        return svc;
       })
-      .catch((err: unknown) => {
-        if (!active) return;
-        setAuthError(
-          `Firebase failed to start (${err instanceof Error ? err.message : String(err)}).`,
-        );
+      .catch(() => {
+        if (!active) return null;
+        setAuthError("Firebase services could not be started.");
         setSyncInitialized(true);
         setSyncVersion((version) => version + 1);
+        return null;
       });
+    coachRef.current?.setServiceStartup(startup);
 
     return () => {
       active = false;

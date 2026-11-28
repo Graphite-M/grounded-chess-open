@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { FirebaseError } from "firebase/app";
 import { InferenceMode, InferenceSource, type AI, type HybridParams } from "firebase/ai";
 import {
   PRESET_AGENTS,
@@ -1506,14 +1507,37 @@ describe("Firebase App Check stages and model allowlist", () => {
   it("says in plain English why an App Check token exchange failed", () => {
     expect(
       describeAppCheckTokenFailure(
-        new Error("AppCheck: Fetch server returned an HTTP error status. HTTP status: 403. (appCheck/fetch-status-error)."),
+        new FirebaseError(
+          "appCheck/fetch-status-error",
+          "Firebase rejected the request.",
+          { httpStatus: 403 },
+        ),
+        "debug_token",
       ),
     ).toBe(
       "Firebase rejected the App Check debug token. Register it in the Firebase console (App Check > Apps > Manage debug tokens).",
     );
+    expect(
+      describeAppCheckTokenFailure(
+        new FirebaseError(
+          "appCheck/fetch-status-error",
+          "Firebase rejected the request.",
+          { httpStatus: 403 },
+        ),
+        "recaptcha_enterprise",
+      ),
+    ).toBe(
+      "Firebase declined the App Check check (403). The local engine is still available; retry later.",
+    );
     expect(describeAppCheckTokenFailure(new TypeError("Failed to fetch"))).toBe(
       "App Check could not reach Firebase (network error).",
     );
+    expect(
+      describeAppCheckTokenFailure(
+        new FirebaseError("appCheck/fetch-parse-error", "sensitive third-party detail"),
+        "recaptcha_v3",
+      ),
+    ).toBe("Firebase returned an unreadable App Check response.");
   });
 
   it("reports a production build with no provider as not set up", () => {

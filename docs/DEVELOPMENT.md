@@ -44,6 +44,8 @@ npx firebase-tools deploy --only hosting --project YOUR_FIREBASE_PROJECT_ID
 
 Firebase deployment is not part of install, test, typecheck, or build commands.
 
+To check cloud coaching after deployment, use a fresh, signed-out Chrome profile. Choose **Hybrid AI → Cloud**, play a move, then select **Explain my move**. A fresh cloud answer shows its model in the Coach card and under **Hybrid AI → Route log**. The drawer’s **Passed check** measures whether the answer passed the chess checks. When Firebase declines browser verification, the route log gives the reason available to the app. **Ask again** makes a new attempt through the Firebase SDK, which manages its own retry interval. [Firebase App Check for AI Logic](https://firebase.google.com/docs/ai-logic/app-check)
+
 ## Shared demo answers
 
 The optional `publicAiCache` collection contains shared scouting answers. Anyone can read it. The tracked Firestore rules use a placeholder seeder UID, so writes are denied until the project owner configures a specific anonymous account. The rules never grant general write access.

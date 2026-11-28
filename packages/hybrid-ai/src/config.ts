@@ -2,6 +2,7 @@ import {
   getApp,
   getApps,
   initializeApp,
+  FirebaseError,
   type FirebaseApp,
 } from "firebase/app";
 import {
@@ -104,6 +105,8 @@ export interface GroundedFirebaseServices {
   appCheckDetail: string | null;
   /** Outcome of the first App Check token exchange; never rejects. */
   firstAppCheckToken: Promise<AppCheckTokenCheck>;
+  /** Rechecks the SDK's cached App Check token before each cloud-capable coach attempt. */
+  checkAppCheckToken: () => Promise<AppCheckTokenCheck>;
 }
 
 export interface InitGroundedFirebaseOptions {
@@ -459,29 +462,70 @@ function providerForPlan(
 function warmUpAppCheckToken(
   appCheck: AppCheck,
   forceRefresh: boolean,
+  mode: AppCheckMode,
 ): Promise<AppCheckTokenCheck> {
   const started = Date.now();
-  return getAppCheckToken(appCheck, forceRefresh)
-    .then((): AppCheckTokenCheck => {
+  return readAppCheckTokenCheck(appCheck, mode, forceRefresh).then((check) => {
+    if (check.state === "accepted") {
       log.info(`App Check token ready after ${Date.now() - started} ms.`);
-      return { state: "accepted" };
-    })
-    .catch((err: unknown): AppCheckTokenCheck => {
-      log.warn("App Check could not get a token; AI requests will go without one.", err);
-      return { state: "rejected", reason: describeAppCheckTokenFailure(err) };
-    });
+    } else if (check.state === "rejected") {
+      log.warn(`App Check could not get a token: ${check.reason}`);
+    }
+    return check;
+  });
 }
 
 /** Plain-English reason for a failed App Check token exchange. */
-export function describeAppCheckTokenFailure(err: unknown): string {
-  const message = err instanceof Error ? err.message : String(err);
-  if (/\b(?:400|403)\b/.test(message)) {
-    return "Firebase rejected the App Check debug token. Register it in the Firebase console (App Check > Apps > Manage debug tokens).";
+export function describeAppCheckTokenFailure(
+  err: unknown,
+  mode?: AppCheckMode,
+): string {
+  if (err instanceof FirebaseError) {
+    if (err.code === "appCheck/fetch-network-error") {
+      return "App Check could not reach Firebase (network error).";
+    }
+    if (err.code === "appCheck/initial-throttle" || err.code === "appCheck/throttled") {
+      const status = err.customData?.httpStatus;
+      const statusLabel = typeof status === "number" ? ` after a ${status} response` : "";
+      return `App Check is waiting to retry a token exchange${statusLabel}. The local engine is still available; retry later.`;
+    }
+    if (err.code === "appCheck/fetch-status-error") {
+      const status = err.customData?.httpStatus;
+      if (status === 401 || status === 403 || status === 400) {
+        if (mode === "debug_token") {
+          return "Firebase rejected the App Check debug token. Register it in the Firebase console (App Check > Apps > Manage debug tokens).";
+        }
+        return `Firebase declined the App Check check (${status}). The local engine is still available; retry later.`;
+      }
+    }
+    if (err.code === "appCheck/fetch-parse-error") {
+      return "Firebase returned an unreadable App Check response.";
+    }
   }
+
+  const message = err instanceof Error ? err.message : "";
   if (/network|failed to fetch/i.test(message)) {
     return "App Check could not reach Firebase (network error).";
   }
   return "App Check could not get a token.";
+}
+
+/**
+ * Calls the public SDK API for each cloud-capable attempt. It honors the SDK's
+ * cached token and retry throttling, and its typed FirebaseError rejects the
+ * check when a token cannot be issued.
+ */
+function readAppCheckTokenCheck(
+  appCheck: AppCheck,
+  mode: AppCheckMode,
+  forceRefresh = false,
+): Promise<AppCheckTokenCheck> {
+  return getAppCheckToken(appCheck, forceRefresh)
+    .then((): AppCheckTokenCheck => ({ state: "accepted" }))
+    .catch((err: unknown): AppCheckTokenCheck => ({
+      state: "rejected",
+      reason: describeAppCheckTokenFailure(err, mode),
+    }));
 }
 
 /** Plain label for the App Check state, shared by the web drawer and the extension popup. */
@@ -586,6 +630,7 @@ function buildDemoServices(): GroundedFirebaseServices {
       "Demo / Local Only — add .env for Cloud Fallback & Firestore Sync",
     appCheckDetail: null,
     firstAppCheckToken: Promise.resolve({ state: "none" }),
+    checkAppCheckToken: async () => ({ state: "none" }),
   };
 }
 
@@ -702,21 +747,28 @@ function initGroundedFirebaseResolved(
           isTokenAutoRefreshEnabled: true,
         });
         appCheckMode = plan.mode;
-      } catch (err) {
+      } catch {
         appCheck = null;
         appCheckMode = "failed";
-        appCheckDetail = err instanceof Error ? err.message : String(err);
-        log.error(
-          "App Check failed to start; Firebase AI Logic calls will be rejected while enforcement is on.",
-          err,
-        );
+        appCheckDetail = "App Check could not start. Cloud AI requests are disabled.";
+        log.error(appCheckDetail);
       }
     }
     // The extension reports this check as "Token accepted" or "Token rejected",
     // so it exchanges the current debug token instead of reusing a cached App
     // Check token that an earlier, different debug token produced.
+    const checkAppCheckTokenForCloud = (): Promise<AppCheckTokenCheck> =>
+      appCheck
+        ? readAppCheckTokenCheck(appCheck, appCheckMode)
+        : Promise.resolve({
+            state: "rejected",
+            reason:
+              appCheckMode === "not_configured"
+                ? "App Check is not configured for cloud requests."
+                : "App Check is unavailable, so cloud requests are disabled.",
+          });
     const firstAppCheckToken: Promise<AppCheckTokenCheck> = appCheck
-      ? warmUpAppCheckToken(appCheck, isExtension)
+      ? warmUpAppCheckToken(appCheck, isExtension, appCheckMode)
       : Promise.resolve({ state: "none" });
 
     // CRITICAL: Initialize Auth BEFORE getAI().
@@ -744,6 +796,7 @@ function initGroundedFirebaseResolved(
       configStatusLabel: "Configured",
       appCheckDetail,
       firstAppCheckToken,
+      checkAppCheckToken: checkAppCheckTokenForCloud,
     };
   })();
 

@@ -630,7 +630,8 @@ test.describe("R9 on the Opponent Twin board", () => {
     const applicationOrigin = new URL(baseURL ?? "http://localhost:4181").origin;
     const blockedExternal = await blockExternalRequests(context, applicationOrigin);
     const unavailableStockfishAssets: string[] = [];
-    await context.route("**/stockfish/**", async (route) => {
+    // Let the worker script start so the test always exercises the missing WASM.
+    await context.route(/\/stockfish\/[^?#]+\.wasm(?:[?#].*)?$/, async (route) => {
       unavailableStockfishAssets.push(new URL(route.request().url()).pathname);
       await route.abort("failed");
     });

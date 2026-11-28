@@ -1,0 +1,17 @@
+{
+  "useHead": true,
+  "modelSHA256": "86111aac3f041cc91e7b16e4174df684334b412ac0a2c9e6a858fc16fc7f8bb7",
+  "headSHA256": "502d4971207d8a8ef2e6b1d9b4116ca6861eacbb56606cbdcd75fe8fbad5b611",
+  "developmentMonths": [
+    "2016-01",
+    "2016-04",
+    "2016-07",
+    "2016-10",
+    "2016-11"
+  ],
+  "testMonths": [
+    "2016-12",
+    "2017-02"
+  ],
+  "protocolCommit": "6e36ed7"
+}

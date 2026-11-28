@@ -6,7 +6,7 @@
 
 **Scout Opponent** summarizes openings and playing tendencies from the selected opponent's imported games or preset profile. Its answer shows whether it came from an on-device model, a cloud model, a saved answer, or the offline coach.
 
-**Live Coach** explains weaker moves using facts calculated from the position and engine analysis. The app assembles the visible lesson from checked facts and a model-selected teaching focus. It offers take-back and retry controls.
+**Live Coach** explains a move using the pieces and squares on the board. Stockfish assesses the move and checks the line. Gemini selects a teaching focus and exercise from those facts. You can take back a weak move and try the alternative.
 
 **Free Board** provides an analysis board with candidate moves, an expected sequence, and a comparison between moves.
 
@@ -27,3 +27,18 @@ The web app precaches its shell, R9 assets and Stockfish assets as an installabl
 ## Help tips
 
 Move grades, engine scores, opening-book counts, strength labels, and answer-source badges have accessible explanations on hover, tap, or keyboard focus.
+
+## Live Coach verification
+
+On November 28, 2026, we opened the [public demo](https://grounded-chess-hybrid.web.app/) in a fresh Chrome Stable 158 incognito window, without signing in. We cloned Black from two short test games using PGN import, chose **Cloud**, and requested each explanation with **Explain my move**. The route log recorded four fresh calls to `gemini-3.5-flash-lite`. All four passed the app's fact-selection check.
+
+| Position and move | Stockfish grade | What the lesson showed |
+| --- | --- | --- |
+| `1.e4 g6 2.a3` | Minor slip | Stockfish preferred `2.d4`. The pawn would occupy d4 and control e5. |
+| `1.e4 g6 2.a3 c5 3.Nf3` | Best | The knight develops from g1 to f3. It contests d4 with the black pawn on c5 and controls e5. |
+| Same game after `3...Bg7 4.Bc4 d6 5.O-O` | Good | The king leaves the center for g1 and the rook moves from h1 to f1. |
+| `1.f3 e5 2.g4` | Big mistake | Black has `2...Qh4#`. The queen checks along the diagonal to e1. White cannot block it, capture the queen or escape with the king. |
+
+![The public demo in Chrome incognito showing the 3.Nf3 lesson beside the board](./media/live-coach-nf3.webp)
+
+The [position tests](../packages/hybrid-ai/tests/beginner-lessons.test.ts) also cover tactical losses, a pinned knight and castling with a blocked route. The [move-consequence tests](../packages/chess-core/tests/facts.test.ts) cover legal recaptures and pinned defenders.

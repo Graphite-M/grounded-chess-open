@@ -39,7 +39,7 @@ class FrozenPolicy:
     def norm(self, x, name):
         return F.layer_norm(x, (160,), self.w[name+".weight"], self.w[name+".bias"])
 
-    def __call__(self, board, history, ep, context, vector):
+    def move_heads(self, board, history, ep, context, vector):
         w = self.w
         x = w["piece_embedding.weight"][board] + w["square_embedding.weight"]
         x = x + w["history_embedding.weight"][history] + w["ep_embedding.weight"][ep]
@@ -52,7 +52,11 @@ class FrozenPolicy:
             x = x + self.linear(a,b+"proj")
             x = x + self.linear(F.gelu(self.linear(self.norm(x,b+"norm2"),b+"fc1")),b+"fc2")
         x = self.norm(x, "final_norm")
-        return (self.linear(x, "query") @ self.linear(x, "key").transpose(1,2)).flatten(1) / 8
+        return self.linear(x, "query"), self.linear(x, "key")
+
+    def __call__(self, board, history, ep, context, vector):
+        q,k = self.move_heads(board,history,ep,context,vector)
+        return (q @ k.transpose(1,2)).flatten(1) / 8
 
 
 class Examples:

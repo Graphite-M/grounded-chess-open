@@ -23,7 +23,7 @@ export function loadPolicy(shapes, bytes) {
     return centered.mul(tf.rsqrt(centered.square().mean(-1, true).add(1e-5)))
       .mul(weights[name + ".weight"]).add(weights[name + ".bias"]);
   }
-  function forward(rows, vector) {
+  function forward(rows, vector, returnHeads = false) {
     const n = rows.length;
     const numbers = (key, type) => tf.tensor2d(rows.map(r => r[key]), undefined, type);
     let x = tf.gather(weights["piece_embedding.weight"], numbers("board", "int32"))
@@ -42,11 +42,17 @@ export function loadPolicy(shapes, bytes) {
       x = x.add(linear(gelu(linear(norm(x, b + ".norm2"), b + ".fc1")), b + ".fc2"));
     }
     x = norm(x, "final_norm");
-    return tf.matMul(linear(x, "query"), linear(x, "key"), false, true).mul(1 / 8).reshape([n, 4096]);
+    const query = linear(x, "query"), key = linear(x, "key");
+    if (returnHeads) return [query, key];
+    return tf.matMul(query, key, false, true).mul(1 / 8).reshape([n, 4096]);
   }
   const unknown = Array.from(weights.unknown.dataSync());
   return {
     unknown,
+    moveHeadBatch(rows) {
+      return tf.tidy(() => forward(rows, tf.tensor1d(unknown), true)
+        .map(tensor => Float32Array.from(tensor.dataSync())));
+    },
     scoresBatch(rows, vector) {
       return tf.tidy(() => Float32Array.from(forward(rows, tf.tensor1d(vector)).dataSync()));
     },

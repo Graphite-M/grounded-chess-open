@@ -3,6 +3,7 @@
 Usage: python verify.py PRIVATE_EVALUATION_ROOT --prior-cohorts PATH [PATH ...]
 The only output is a set of aggregate diagnostics. Account names and games stay local.
 """
+
 import argparse
 import gzip
 import json
@@ -14,7 +15,7 @@ MONTHS = ("2016-12", "2017-02")
 
 
 def read(path):
-    with (gzip.open(path, "rt") if path.suffix == ".gz" else path.open()) as stream:
+    with gzip.open(path, "rt") if path.suffix == ".gz" else path.open() as stream:
         return json.load(stream)
 
 
@@ -30,7 +31,9 @@ def logits(first, packed, head, interaction, side):
     if head and interaction:
         moves = np.asarray(interaction["x"])
         profile = np.asarray(interaction["z"][side])
-        low_rank = np.tanh(moves @ head["move"].T) @ np.tanh(head["player"] @ profile) / 4
+        low_rank = (
+            np.tanh(moves @ head["move"].T) @ np.tanh(head["player"] @ profile) / 4
+        )
         direct = moves @ (head["diagonal"] * profile.reshape(2, -1)).sum(0) / 12
         scores += head["scale"] * (low_rank + direct)
     return scores
@@ -63,11 +66,17 @@ def verify(root, prior_cohorts):
         for i in range(len(players) // 2):
             pairs = read(root / "sealed-features" / month / f"pair-{i}.json.gz")
             scores = read(root / "scores" / month / f"pair-{i}.json")
-            interactions = read(root / "scores" / month / f"head-{i}.json.gz") if head else [None] * len(pairs)
+            interactions = (
+                read(root / "scores" / month / f"head-{i}.json.gz")
+                if head
+                else [None] * len(pairs)
+            )
             games = players[i * 2]["test"] + players[i * 2 + 1]["test"]
             assert len(games) == 96
             pair_gap = 0.0
-            for pack, choices, hx, game in zip(pairs, scores, interactions, games, strict=True):
+            for pack, choices, hx, game in zip(
+                pairs, scores, interactions, games, strict=True
+            ):
                 key = board_key(game)
                 assert key not in earlier
                 duplicates += key in seen
@@ -81,7 +90,12 @@ def verify(root, prior_cohorts):
                     assert choices[arm] == picked
                     hits[side] += pack["moves"][picked] == game["uci"]
                     if pack["y"] >= 0 and len(pack["moves"]) > 1:
-                        likelihood.append(float(scores_for_profile[pack["y"]] - np.logaddexp.reduce(scores_for_profile)))
+                        likelihood.append(
+                            float(
+                                scores_for_profile[pack["y"]]
+                                - np.logaddexp.reduce(scores_for_profile)
+                            )
+                        )
                 if likelihood:
                     informative += 1
                     pair_gap += likelihood[0] - likelihood[1]
@@ -89,11 +103,19 @@ def verify(root, prior_cohorts):
             identified += int(pair_gap > 0)
             tied += int(pair_gap == 0)
             pair_gaps.append(pair_gap)
-        result[month] = dict(positions=total, duplicateBoards=duplicates,
-                             overlapAnySampledProfile=overlap, earlierBoardsChecked=len(earlier),
-                             own=hits[0], peer=hits[1],
-                             identityPairs=len(pair_gaps), correctAssignments=identified, tiedAssignments=tied,
-                             informativeChoices=informative, ownerLogLikelihoodGain=float(sum(pair_gaps)))
+        result[month] = {
+            "positions": total,
+            "duplicateBoards": duplicates,
+            "overlapAnySampledProfile": overlap,
+            "earlierBoardsChecked": len(earlier),
+            "own": hits[0],
+            "peer": hits[1],
+            "identityPairs": len(pair_gaps),
+            "correctAssignments": identified,
+            "tiedAssignments": tied,
+            "informativeChoices": informative,
+            "ownerLogLikelihoodGain": float(sum(pair_gaps)),
+        }
         earlier.update(profiles)
         earlier.update(seen)
     return result

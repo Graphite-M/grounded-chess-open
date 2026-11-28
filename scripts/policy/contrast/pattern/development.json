@@ -1,0 +1,48 @@
+{
+  "gpu": "Tesla T4",
+  "seed": 120128,
+  "developmentCounts": {
+    "april": 12096,
+    "july": 12000,
+    "october": 12096,
+    "january": 3072,
+    "november": 12000
+  },
+  "validation": {
+    "lam": 1.0,
+    "scale": 1.0,
+    "epoch": 14,
+    "total": 7296,
+    "own": 3391,
+    "peer": 3349,
+    "released": 3373,
+    "active": 3368,
+    "eligible": 5916,
+    "ownNll": 1.1785868553796115,
+    "peerNll": 1.189114217906485
+  },
+  "development": {
+    "januaryNarrow": {
+      "total": 3072,
+      "own": 1429,
+      "peer": 1418,
+      "released": 1424,
+      "active": 1424,
+      "eligible": 894,
+      "ownNll": 0.6664440573195216,
+      "peerNll": 0.6900182506382065
+    },
+    "novemberWide": {
+      "total": 12000,
+      "own": 5504,
+      "peer": 5491,
+      "released": 5325,
+      "active": 5490,
+      "eligible": 5002,
+      "ownNll": 0.9673072795112911,
+      "peerNll": 0.9819031394705301
+    }
+  },
+  "advance": false,
+  "weightsSHA256": "0c6362c120f2affa36153036e48ed76b076fe940912d20261461ad29eb4a0e3c"
+}

@@ -1,0 +1,26 @@
+# Learning differences between rating-matched players
+
+**Question.** When we keep the board, rating and released R9 shortlist fixed, does matching a player to their own history improve the prediction of their next move? A second comparison measures the gain over the released Twin v2 with the correct profile.
+
+## Development
+
+Use the existing January, April, July, October and November 2016 research cohorts for development only. A profile uses the earlier games of one player. Later choices supervise a shared move scorer. For each board, score its actual move twice, with the owner and with the rating-matched partner. Training combines move prediction and a contrastive loss on the two within-board move probabilities. Neither identity nor account name is an input. At play time only the imported profile is available.
+
+The candidate can use the released human-policy scores, the fitted v2 preferences, recent move history, similarities to earlier choices and how the player deviates from the generic network on earlier opportunities. The generative policy and the shipping R9 shortlist remain fixed. January and November have cached production shortlists. Reserve whole matched pairs from those months to choose a checkpoint on development data. Publish the chosen weights and selection record before scoring the two test months.
+
+## Two fresh tests
+
+Use December 2016 and February 2017 from the Lichess standard rated archive. Use the existing blitz/rapid sampler. Exclude original network-training and pilot accounts and previously eligible research players. Exclude December's entire eligible account roster from February. Exclude all earlier cohorts' sampled fitting and test boards. Keep the first 256 eligible players by seeded ordering before matching. Pair adjacent ratings within 50 points. Each player contributes 30 earlier fitting games and 48 distinct later games. Sample one off-book position per later game at plies 25–60 with more than eight pieces. Check for duplicate game records and replay the positions. A fresh 100 ms R9 root search and its released four-move, 25 cp shortlist are shared across methods on each board. A missed shortlist is a missed prediction.
+
+| Month | Official archive SHA-256 |
+| --- | --- |
+| December 2016 | `285d09bcb7f47af2d58594ecee7da8c18f9e800fd7df2e0158b4fb5429f9a904` |
+| February 2017 | `0d85d1c1ca6782fa3fae4aa2016835c0b60d51162aa84e6bfff8e4cb4af6285b` |
+
+## Decision and reporting
+
+Count exact first-choice hits on every board. Compare the candidate with the correct profile against (1) the same candidate with the matched partner and (2) the released Twin with the correct profile. Compute two-sided 97.5% paired bootstrap intervals for both pooled differences. Draw 20,000 samples of intact rating pairs with replacement within each month, preserving sample sizes, with seed 20170228. Require both pooled lower bounds above zero and positive point estimates for both contrasts in each month. Report results for all positions and descriptively for plies 41–60, including boards where the profiles agree and disagree.
+
+For the release quality check, evaluate every changed own-profile move against the released choice with native Stockfish 19 at 30,000 nodes per child and one thread. Use the previous width study's score clipping and mate convention. Require the upper 95% bound for average additional cost across all boards below five centipawns per decision. Publish failures and successes. Evaluate the two test months once for the frozen model. Changes informed by either month require fresh confirmation data.
+
+For the requested 8/10 assessment of *middlegame personalization*, use a practical minimum of one additional exact prediction per 100 decisions over the matched profile in the pooled test, alongside the above independent replication and quality checks. Report any smaller demonstrated benefit at its measured size. This is the project's assessment rubric. No independent jury rating is available from this experiment. [Archives](https://database.lichess.org/) · [Released shortlist study](./TWIN-WIDTH.md)

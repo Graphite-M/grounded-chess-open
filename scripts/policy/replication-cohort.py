@@ -158,6 +158,8 @@ def main():
     parser.add_argument("--roster-only", action="store_true", help="Write only cumulative private account exclusions for the next study")
     parser.add_argument("--exclude-boards-from", nargs="+", type=Path, default=[],
                         help="Private prior cohort files whose sampled boards are excluded from testing")
+    parser.add_argument("--contrast-month", choices=("2016-12", "2017-02"),
+                        help="Independent matched-player test month for the Colab contrastive scorer")
     args = parser.parse_args()
     excluded_boards = set()
     for cohort_file in args.exclude_boards_from:
@@ -176,12 +178,19 @@ def main():
     for roster in args.old_rosters:
         excluded.update(int(x["playerHash"]) for x in json.loads(roster.read_text())["players"])
     month = {"confirmation": b"2016.04.", "context-confirmation": b"2016.07.", "colab-confirmation": b"2016.10.", "width-confirmation": b"2016.11."}.get(args.style_study, b"2016.01.")
+    if args.contrast_month:
+        if args.style_study != "width-confirmation" or not args.exclude_accounts:
+            parser.error("Contrast samples require the rich profile and cumulative exclusions")
+        SEED = "grounded-chess-contrast/" + args.contrast_month + "/"
+        month = (args.contrast_month.replace("-", ".") + ".").encode()
     groups, scanned, retained = collect(args.archive, month)
     eligible = [p for p, (a,b) in groups.items() if len(a) >= 30 and len(b) >= 48]
     if args.style_study == "development":
         (args.scratch/"private-excluded.json").write_text(json.dumps(eligible))
     if args.exclude_accounts:
         prior_accounts = set(json.loads(args.exclude_accounts.read_text()))
+        if args.contrast_month:
+            (args.scratch/"private-excluded.json").write_text(json.dumps(sorted(set(eligible) | prior_accounts)))
         if args.roster_only:
             (args.scratch/"private-excluded.json").write_text(json.dumps(sorted(set(eligible) | prior_accounts)))
             return

@@ -1,0 +1,30 @@
+{
+  "confirmationGPU": "Tesla T4",
+  "targetMovesProvidedToConfirmationGPU": false,
+  "confirmation": {
+    "2016-12": {
+      "boards": 12192,
+      "matchingOwnChoices": 12192,
+      "matchingPeerChoices": 12192,
+      "gpuOwnHits": 5435,
+      "gpuPeerHits": 5430,
+      "largestScoreMarginOnDifferentChoice": 0
+    },
+    "2017-02": {
+      "boards": 12096,
+      "matchingOwnChoices": 12096,
+      "matchingPeerChoices": 12096,
+      "gpuOwnHits": 5527,
+      "gpuPeerHits": 5498,
+      "largestScoreMarginOnDifferentChoice": 0
+    }
+  },
+  "localChromeDevelopment": {
+    "chrome": "158.0.8127.37",
+    "backend": "wasm",
+    "developmentBoards": 32,
+    "rankings": 64,
+    "matchedColab": 64,
+    "maximumLogitDifference": 8.537445202125293e-05
+  }
+}

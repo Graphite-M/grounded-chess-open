@@ -142,14 +142,20 @@ test("after one online visit, a reload offline still runs the app, the engine an
     "AI requests while offline",
   ).toEqual([]);
 
-  // Nothing the app itself serves failed offline. The only same-origin network
-  // error is the deliberate probe; ERR_ABORTED is a fetch the reload cancelled
-  // on the old page (its engine worker was still loading), not a network failure.
+  // Firebase Hosting serves its optional client configuration under the same
+  // origin. Offline it must stay out of the cache. The board and coach above
+  // still have to work when the configuration request loses its connection.
+  const hostingConfigUrl = new URL("/__/firebase/init.json", appOrigin).href;
+  expect(offlineResponses.filter((response) =>
+    response.url === hostingConfigUrl && response.fromServiceWorker && response.status === 200,
+  )).toEqual([]);
+  // Check all application assets. A reload may cancel an old worker fetch.
   expect(
     offlineFailures.filter(
       (failure) =>
         new URL(failure.url).origin === appOrigin &&
         new URL(failure.url).pathname !== UNCACHED_PROBE &&
+        !(failure.url === hostingConfigUrl && failure.errorText === "net::ERR_INTERNET_DISCONNECTED") &&
         failure.errorText !== "net::ERR_ABORTED",
     ),
     "app files that failed offline",
@@ -165,4 +171,25 @@ test("after one online visit, a reload offline still runs the app, the engine an
     }
   }
 
+  await test.step("Review a PGN and keep its training exercise across an offline reload", async () => {
+    await primaryNav.getByRole("button", { name: "Review", exact: true }).click();
+    const importGame = page.getByRole("button", { name: "Import Game", exact: true });
+    await importGame.click();
+    await page.getByPlaceholder("Paste game moves").fill(
+      '[White "Example White"]\n[Black "Example Black"]\n[Result "0-1"]\n\n1. f3 e5 2. g4 Qh4# 0-1',
+    );
+    await importGame.filter({ hasText: "Import Game" }).click();
+    const gameTitle = "Example White vs. Example Black";
+    await expect(page.getByRole("heading", { name: gameTitle })).toBeVisible();
+    await page.getByRole("button", { name: "Analyze", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Re-analyze", exact: true })).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByLabel("Saved Games")).toContainText(gameTitle);
+    await page.getByRole("button", { name: "Add to Training", exact: true }).click();
+    await expect(page.getByText(/\d+ saved · Open Training/)).toBeVisible();
+    await page.reload();
+    await primaryNav.getByRole("button", { name: "Review", exact: true }).click();
+    await expect(page.getByLabel("Saved Games")).toContainText(gameTitle);
+    await primaryNav.getByRole("button", { name: "Training", exact: true }).click();
+    await expect(page.getByText(gameTitle, { exact: false }).first()).toBeVisible();
+  });
 });

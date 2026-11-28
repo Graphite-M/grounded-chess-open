@@ -1,8 +1,10 @@
 import { defineConfig } from "@playwright/test";
+import { loadEnv } from "vite";
 
 // 4173 (Vite's default preview port) and 4710 are used by other local servers.
 const PORT = 4181;
-const BASE_URL = `http://localhost:${PORT}`;
+const deployedUrl = loadEnv("test", ".", "GROUNDED_E2E_").GROUNDED_E2E_URL;
+const BASE_URL = deployedUrl || `http://localhost:${PORT}`;
 
 /**
  * End-to-end tests against the production build (`pnpm test:e2e` at the
@@ -24,7 +26,7 @@ export default defineConfig({
     serviceWorkers: "allow",
     viewport: { width: 1440, height: 1000 },
   },
-  webServer: {
+  webServer: deployedUrl ? undefined : {
     // Runs in this directory (apps/web) and serves dist/ as built.
     command: `pnpm exec vite preview --port ${PORT} --strictPort --host localhost`,
     url: BASE_URL,

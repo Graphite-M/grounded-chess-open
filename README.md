@@ -65,6 +65,8 @@ Play an imported Twin, ask **Scout Opponent** for a checked summary of the playe
 
 ## Measurements
 
+**Does Twin recognize a player of the same rating?** On **24,288 new games from 506 players**, the Colab-trained candidate predicted **45.13%** of the moves with the correct history and **44.99%** with the matched player's history. The difference was **+0.140 percentage points** (97.5% interval -0.082 to +0.362). The public demo keeps Twin v2. [Two-month test, chart and reproducible data](./docs/TWIN-CONTRAST.md)
+
 Across **24,096 unseen middlegames from 502 different players**, the deployed Twin v2 predicted more human moves than the generic network in both months. Against a rating-matched partner’s profile, the correct profile gained 13 matches in April and lost 5 in July. A further Colab training run gained 16 hits over a matched partner in **12,096 fresh October games**, with an interval spanning zero. In **12,000 fresh November games**, a wider R9 list predicted 165 more moves with the correct profile, but the matched partner still predicted one more move than the correct profile. The demo keeps Twin v2 with the four-move limit. [November results](./docs/TWIN-WIDTH.md) · [October results](./docs/TWIN-COLAB.md) · [April results](./docs/TWIN-STYLE-V2.md) · [July results](./docs/TWIN-CONTEXT.md)
 
 | Experiment | Result | Scope |

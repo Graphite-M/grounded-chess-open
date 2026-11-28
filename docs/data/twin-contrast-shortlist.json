@@ -1,0 +1,34 @@
+{
+  "1": {
+    "positions": 11214,
+    "human_move_available": 6364,
+    "correct_profile_hits": 6364,
+    "matched_profile_hits": 6364,
+    "different_choices": 0,
+    "v2_different_choices": 0
+  },
+  "2": {
+    "positions": 7407,
+    "human_move_available": 3712,
+    "correct_profile_hits": 2797,
+    "matched_profile_hits": 2776,
+    "different_choices": 622,
+    "v2_different_choices": 643
+  },
+  "3": {
+    "positions": 3201,
+    "human_move_available": 1671,
+    "correct_profile_hits": 1071,
+    "matched_profile_hits": 1061,
+    "different_choices": 400,
+    "v2_different_choices": 402
+  },
+  "4": {
+    "positions": 2466,
+    "human_move_available": 1250,
+    "correct_profile_hits": 730,
+    "matched_profile_hits": 727,
+    "different_choices": 379,
+    "v2_different_choices": 378
+  }
+}

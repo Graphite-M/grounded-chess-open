@@ -13,7 +13,7 @@ export const STYLE_SCALE: number;
 export function fitTraits(
   rows: StyleRecord[],
   vector: number[],
-  policy: ReturnType<typeof loadPolicy>,
+  policy: Pick<ReturnType<typeof loadPolicy>, "scoresBatch">,
   rating: number,
 ): StyleFit | undefined;
 export function decodeTraits(encoded: unknown): Int8Array | null;

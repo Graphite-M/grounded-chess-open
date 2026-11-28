@@ -1,0 +1,28 @@
+{
+  "2016-12": {
+    "positions": 12192,
+    "duplicateBoards": 0,
+    "overlapAnySampledProfile": 0,
+    "earlierBoardsChecked": 561385,
+    "own": 5435,
+    "peer": 5430,
+    "identityPairs": 127,
+    "correctAssignments": 64,
+    "tiedAssignments": 0,
+    "informativeChoices": 3315,
+    "ownerLogLikelihoodGain": 17.802153354157472
+  },
+  "2017-02": {
+    "positions": 12096,
+    "duplicateBoards": 0,
+    "overlapAnySampledProfile": 0,
+    "earlierBoardsChecked": 673690,
+    "own": 5527,
+    "peer": 5498,
+    "identityPairs": 126,
+    "correctAssignments": 70,
+    "tiedAssignments": 0,
+    "informativeChoices": 3318,
+    "ownerLogLikelihoodGain": 27.418603360367367
+  }
+}

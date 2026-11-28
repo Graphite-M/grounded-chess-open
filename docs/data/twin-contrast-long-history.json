@@ -1,0 +1,23 @@
+{
+  "positions": 6527,
+  "excluded": 1,
+  "own30": 2987,
+  "peer30": 2976,
+  "own100": 2976,
+  "peer100": 2984,
+  "released": 2890,
+  "wideV2": 2982,
+  "disagree30": 567,
+  "disagree100": 618,
+  "developmentMonth": "2016-11",
+  "eligiblePairs": 68,
+  "medianDecisionsPerLongProfile": 1536.0,
+  "archives": [
+    "2016-11",
+    "2016-10",
+    "2016-07",
+    "2016-04",
+    "2016-01"
+  ],
+  "advance": false
+}

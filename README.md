@@ -38,6 +38,8 @@ Open the demo and choose **Change / Clone → Clone Player**. You can try all th
 
 **Try the Gemini coach without signing in.** Open **Hybrid AI**, choose **Cloud**, then return to the board and play a move. Once Stockfish has checked it, choose **Explain my move**. In the position after `1.e4 g6 2.a3 c5`, for example, `3.Nf3` brings the knight off g1 and puts the central squares d4 and e5 within its reach. For weaker moves, the coach can show what the opponent can take or what a better move would accomplish. **Cloud** names the Gemini model that selected the lesson. **Offline coach (no AI)** identifies the rules-based explanation. Open **Hybrid AI → Route log** to check which route served your move. [Four lessons tested on the public demo](./docs/FEATURES.md#live-coach-verification)
 
+**Try the coach offline.** With Gemini Nano available in Chrome, turn on **On-device only** and **Simulate offline** in **Hybrid AI**. Request a lesson and look for **Gemini Nano (on device)** in the route log. Chrome Stable and Dev each explained `3.Nf3` and `2.g4` with zero cloud calls. [Replay the two positions and see the logs](./docs/FEATURES.md#gemini-nano-offline)
+
 ## How it works
 
 | On the board | Who makes the decision |

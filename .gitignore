@@ -65,6 +65,7 @@ playwright-report/
 *.pgn
 !/examples/opponent-twin.pgn
 !/examples/opponent-twin-endgame.pgn
+!/examples/live-coach-positions.pgn
 *.pgn.zst
 *.pgn.gz
 

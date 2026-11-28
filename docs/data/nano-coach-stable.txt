@@ -1,0 +1,26 @@
+Grounded Chess · Google Chrome 158.0.8127.37 · Anonymous Session
+Publiczne demo · 28.11.2026
+
+TELEMETRY
+ON-DEVICE
+2
+CLOUD
+0
+AVG LATENCY
+2103ms
+PASSED CHECK
+100%
+ROUTE LOG
+19:50:10
+in_game_feedback
+Gemini Nano (on device)
+1949 ms
+
+Simulated offline, so no cloud model was asked. Gemini Nano answered on this device.
+
+19:49:46
+in_game_feedback
+Gemini Nano (on device)
+2257 ms
+
+Simulated offline, so no cloud model was asked. Gemini Nano answered on this device.

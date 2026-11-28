@@ -42,3 +42,23 @@ On November 28, 2026, we opened the [public demo](https://grounded-chess-hybrid.
 ![The public demo in Chrome incognito showing the 3.Nf3 lesson beside the board](./media/live-coach-nf3.webp)
 
 The [position tests](../packages/hybrid-ai/tests/beginner-lessons.test.ts) also cover tactical losses, a pinned knight and castling with a blocked route. The [move-consequence tests](../packages/chess-core/tests/facts.test.ts) cover legal recaptures and pinned defenders.
+
+## Gemini Nano offline
+
+On November 28, 2026, Gemini Nano served four fresh lessons on the public demo. We used two signed-out Chrome profiles on the same Mac with the model already installed. Both route logs started empty. We enabled **On-device only** and **Simulate offline**, then disconnected the test page from the network before each explanation. All four lessons passed the app’s check on the selected teaching options.
+
+| Browser | After `3.Nf3` | After `2.g4` | On-device / cloud calls | Route log |
+| --- | ---: | ---: | ---: | --- |
+| Chrome Stable 158.0.8127.37 | 2,257 ms | 1,949 ms | 2 / 0 | [Stable log](./data/nano-coach-stable.txt) |
+| Chrome Dev 160.0.8171.0 | 2,335 ms | 2,001 ms | 2 / 0 | [Dev log](./data/nano-coach-dev.txt) |
+
+After `3.Nf3`, both lessons showed how the knight leaves g1, contests d4 with Black’s c5-pawn and controls e5. Stockfish graded the move **Good** in Stable and **Best** in Dev. After `2.g4`, both lessons showed why `2...Qh4#` ends the game. The queen checks along the diagonal to e1, and White cannot block, capture the queen or escape.
+
+![The coach in Chrome Stable explaining 3.Nf3, with the on-device Gemini Nano label beside the board](./media/nano-coach-nf3.webp)
+
+### Replay the two lessons
+
+1. Open the [public demo](https://grounded-chess-hybrid.web.app/). Under **Change / Clone → Clone Player → Paste PGN**, paste the [two example games](../examples/live-coach-positions.pgn). Select **Coach Black**, then **Clone Player → Play**.
+2. In **Hybrid AI**, check that Gemini Nano is available. If Chrome offers a model download, choose **Warm Up Gemini Nano** while online and wait for **available**. Turn on **On-device only** and **Simulate offline**. Switch off **Live Coach** to request each lesson manually.
+3. Play White’s moves in `1.e4 g6 2.a3 c5 3.Nf3 Bg7`. Choose **Explain my move**. Then choose **New Game**, play `1.f3 e5 2.g4 Qh4#`, and request the second lesson.
+4. Open **Hybrid AI → Route log**. Each new `in_game_feedback` entry should say **Gemini Nano (on device)**. The on-device count should rise by two and the cloud count should stay where it started.

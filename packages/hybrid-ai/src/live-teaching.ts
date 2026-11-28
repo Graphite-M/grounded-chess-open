@@ -1,10 +1,11 @@
 import { Schema } from "firebase/ai";
+import { beginnerMoveReason } from "./beginner-move-reason.js";
 import { inGameKeyReason } from "./grounding.js";
 import { colorName, mentionsTerm, sideToMoveOf, type KeyReason } from "./key-reason.js";
 import type { ExplainInGameFeedbackInput, GroundedCheckResult } from "./types.js";
 
 export const LIVE_TEACHING_SYSTEM_INSTRUCTION =
-  "You are a chess teaching coach. Choose one supplied teaching focus and one supplied approach for the player's current move. Do not write an explanation. Return only the two selected values as JSON.";
+  "You are a chess teaching coach. Choose the most useful supplied teaching focus and approach for a beginner, using the position-specific verified reason and checked engine line. The app will show the verified reason before any practice prompt. Never infer a reason from the evaluation alone. Do not write an explanation. Return only the two selected values as JSON.";
 
 export const LIVE_TEACHING_SCHEMA = Schema.object({
   properties: {
@@ -24,7 +25,7 @@ export const LIVE_TEACHING_JSON_SCHEMA = {
 } as const;
 
 export const LIVE_TEACHING_DEVICE_INSTRUCTION =
-  "Choose one supplied teaching focus and one approach. Return only their exact values as JSON. Do not write coaching text.";
+  "Choose the most useful supplied teaching focus and one approach for a beginner, using the position-specific verified reason. The app shows that reason before any practice prompt. Return only their exact values as JSON. Do not write coaching text.";
 
 export const LIVE_TEACHING_DEVICE_JSON_SCHEMA = LIVE_TEACHING_JSON_SCHEMA;
 
@@ -55,9 +56,20 @@ export interface LiveTeachingOptions {
   engineChoice: string;
   opponentReply: string | null;
   keyReason: string | null;
+  /** Position-specific explanation derived from the checked board and moves. */
+  beginnerReason: string | null;
   focuses: LiveTeachingFocus[];
   approaches: LiveTeachingApproach[];
 }
+
+interface LiveTeachingFacts {
+  reason: KeyReason | null;
+  beginnerReason: string | null;
+}
+
+// A single request builds prompt, cache facts, fallback and render from the
+// same immutable input. Reuse board analysis across those paths.
+const liveTeachingFactsByInput = new WeakMap<ExplainInGameFeedbackInput, LiveTeachingFacts>();
 
 const FOCUS_LABELS: Record<LiveTeachingFocus, string> = {
   key_reason: "the checked consequence of the move",
@@ -84,11 +96,25 @@ function unique<T>(items: T[]): T[] {
   return Array.from(new Set(items));
 }
 
-export function liveTeachingOptions(input: ExplainInGameFeedbackInput): LiveTeachingOptions {
+function liveTeachingFacts(input: ExplainInGameFeedbackInput): LiveTeachingFacts {
+  const cached = liveTeachingFactsByInput.get(input);
+  if (cached) return cached;
+
   const reason = inGameKeyReason(input);
+  const boardReason = beginnerMoveReason(input, reason);
+  const facts = {
+    reason,
+    beginnerReason: boardReason === reason?.statement ? null : boardReason,
+  };
+  liveTeachingFactsByInput.set(input, facts);
+  return facts;
+}
+
+export function liveTeachingOptions(input: ExplainInGameFeedbackInput): LiveTeachingOptions {
+  const { reason, beginnerReason } = liveTeachingFacts(input);
   const conflictingChoice = reason?.kind === "allows_mate" && input.bestSan === input.playedSan;
   const focuses: LiveTeachingFocus[] = conflictingChoice ? [] : ["engine_choice"];
-  if (reason) focuses.push("key_reason");
+  if (reason || beginnerReason) focuses.push("key_reason");
   if (input.replySan) focuses.push("opponent_reply");
 
   return {
@@ -98,6 +124,7 @@ export function liveTeachingOptions(input: ExplainInGameFeedbackInput): LiveTeac
     engineChoice: input.bestSan,
     opponentReply: input.replySan ?? null,
     keyReason: reason?.statement ?? null,
+    beginnerReason,
     focuses: unique(focuses),
     approaches: [
       "reflect",
@@ -115,6 +142,7 @@ export function buildLiveTeachingPrompt(input: ExplainInGameFeedbackInput): stri
     `Move played: ${options.played} (${options.grade}).`,
     ...(options.focuses.includes("engine_choice") ? [`Engine choice: ${options.engineChoice}.`] : []),
     ...(options.keyReason ? [`Checked key reason: ${options.keyReason}`] : []),
+    ...(options.beginnerReason ? [`Verified beginner explanation: ${options.beginnerReason}`] : []),
     ...(options.opponentReply
       ? [`Engine line's reply to the move played: ${options.opponentReply}.`]
       : []),
@@ -178,8 +206,9 @@ export function parseLiveTeachingSelection(
 export function defaultLiveTeachingSelection(
   input: ExplainInGameFeedbackInput,
 ): LiveTeachingSelection {
+  const options = liveTeachingOptions(input);
   return {
-    focus: inGameKeyReason(input) ? "key_reason" : "engine_choice",
+    focus: options.keyReason || options.beginnerReason ? "key_reason" : "engine_choice",
     approach: "replay",
   };
 }
@@ -217,14 +246,17 @@ export function renderLiveTeachingSelection(
   input: ExplainInGameFeedbackInput,
 ): { headline: string; explanation: string; tacticalPlan: string } {
   const options = liveTeachingOptions(input);
-  const reason = inGameKeyReason(input);
+  const { reason } = liveTeachingFacts(input);
+  const checkedReason = reason?.kind === "engine_preference"
+    ? options.beginnerReason ?? options.keyReason
+    : options.keyReason ?? options.beginnerReason;
   let headline: string;
   let focusFact: string;
 
   switch (selection.focus) {
     case "key_reason":
       headline = "Understand the key reason";
-      focusFact = options.keyReason ?? `${options.played} was a ${options.grade}.`;
+      focusFact = checkedReason ?? `${options.played} was a ${options.grade}.`;
       break;
     case "opponent_reply":
       headline = "Read the opponent's reply";
@@ -237,46 +269,42 @@ export function renderLiveTeachingSelection(
     case "engine_choice":
       headline = "Compare the engine's choice";
       focusFact = options.engineChoice === options.played
-        ? `${options.played} matches the engine's preferred move.`
-        : `The engine prefers ${options.engineChoice} to ${options.played}.`;
+        ? options.keyReason ?? options.beginnerReason ?? `${options.played} matches the engine's preferred move.`
+        : reason?.kind === "engine_preference"
+          ? checkedReason ?? `The engine prefers ${options.engineChoice} to ${options.played}.`
+          : `The engine prefers ${options.engineChoice} to ${options.played}.`;
       break;
   }
 
-  let practice: string;
+  let practice: string | null;
   switch (selection.approach) {
     case "reflect":
-      practice = options.keyReason
-        ? `What changed on the board after ${options.played}?`
-        : `In your own words, explain why you chose ${options.played}.`;
+      practice = reflectionPrompt(options, reason, checkedReason);
       break;
     case "trace":
-      practice = tracePrompt(options.opponentReply ?? "", options.engineChoice, reason);
+      practice = tracePrompt(options, reason);
       break;
     case "compare":
-      practice = `Compare ${options.played} with ${options.engineChoice} from the same position. What changes?`;
+      practice = comparePrompt(options);
       break;
     case "replay":
       practice = options.engineChoice === options.played
         ? replayPrompt(options.played, options.opponentReply ?? "", reason)
-        : options.keyReason
-          ? `Take back ${options.played} and try ${options.engineChoice}, then compare the result on the board.`
-          : `Take back ${options.played} and try ${options.engineChoice}, then compare the two choices.`;
+        : `Take back ${options.played} and try ${options.engineChoice}, then check the board change described above.`;
       break;
   }
 
-  const checkedReason = options.keyReason;
-  const explanation = [
-    checkedReason,
-    ...(focusFact === checkedReason ? [] : [focusFact]),
-    practice,
-  ]
-    .filter((sentence): sentence is string => Boolean(sentence))
+  // Lead with what the board proves for this move. Gemini chooses how to
+  // teach it, while all displayed chess claims stay tied to verified facts.
+  const explanation = [checkedReason, ...(focusFact === checkedReason ? [] : [focusFact]), practice]
+    .filter((sentence, index, sentences) => Boolean(sentence) && sentences.indexOf(sentence) === index)
     .join(" ");
-  return { headline, explanation, tacticalPlan: practice };
+  return { headline, explanation, tacticalPlan: practice ?? "" };
 }
 
-function tracePrompt(reply: string, engineChoice: string, reason: KeyReason | null): string {
-  if (!reply) return "Follow the checked line and say what changes.";
+function tracePrompt(options: LiveTeachingOptions, reason: KeyReason | null): string | null {
+  const reply = options.opponentReply;
+  if (!reply) return null;
   switch (reason?.kind) {
     case "loses_piece":
     case "loses_pawn":
@@ -293,14 +321,79 @@ function tracePrompt(reply: string, engineChoice: string, reason: KeyReason | nu
         ? `Trace ${reply} and identify which king is mated.`
         : `Trace ${reply} and check which king still faces a forced mate.`;
     case "misses_piece":
-      return `Replay ${engineChoice} and identify what it wins.`;
+      return `Replay ${options.engineChoice} and identify what it wins.`;
     case "misses_double_attack":
-      return `Trace ${engineChoice} and name the two pieces it attacks.`;
+      return `Trace ${options.engineChoice} and name the two pieces it attacks.`;
     case "misses_mate":
-      return `Trace ${engineChoice} and identify which king would be mated.`;
+      return `Trace ${options.engineChoice} and identify which king would be mated.`;
     default:
-      return `Trace ${reply} and say what changes in the position.`;
+      return `Follow ${reply} after ${options.played}, then compare the position with the explanation above.`;
   }
+}
+
+function reflectionPrompt(
+  options: LiveTeachingOptions,
+  reason: KeyReason | null,
+  checkedReason: string | null,
+): string | null {
+  if (reason?.involvesMate) {
+    return "Which king is threatened in the checked line?";
+  }
+  if (reason?.lost) {
+    return `Is your ${reason.lost.name} on ${reason.lost.square} protected?`;
+  }
+  if (reason?.kind === "allows_double_attack" || reason?.kind === "misses_double_attack") {
+    return "Which two pieces are attacked by the fork?";
+  }
+  const evidence = (checkedReason ?? "").toLowerCase();
+  if (evidence.includes("checkmate") || evidence.includes("mates")) {
+    return "Which king is checkmated in the checked line?";
+  }
+  if (evidence.includes("promotes your pawn")) {
+    return "What piece does the pawn become?";
+  }
+  if (evidence.includes("brings the rook") || evidence.includes("castle")) {
+    return "Which two pieces change squares when you castle?";
+  }
+  if (evidence.includes("out of attack") || evidence.includes("safe from the attack") || evidence.includes("out of danger")) {
+    return "Which attacked piece is safer after the move?";
+  }
+  if (evidence.includes("checks the king")) {
+    return "How must the opponent answer the check?";
+  }
+  if (evidence.includes("takes your opponent")) {
+    return "What did the capture win?";
+  }
+  const preferredMove = options.beginnerReason?.startsWith(
+    `The engine prefers ${options.engineChoice} to ${options.played}.`,
+  ) ? options.engineChoice : options.played;
+  if (evidence.includes("attacks")) {
+    return `What does ${preferredMove} attack?`;
+  }
+  if (evidence.includes("develops")) {
+    return `What does ${preferredMove} develop and which squares does it attack?`;
+  }
+  if (options.opponentReply && reason) {
+    return `After ${options.played}, what changes when the opponent replies ${options.opponentReply}?`;
+  }
+  return null;
+}
+
+function comparePrompt(options: LiveTeachingOptions): string {
+  const evidence = (options.beginnerReason ?? options.keyReason ?? "").toLowerCase();
+  if (evidence.includes("develops")) {
+    return `Compare ${options.played} with ${options.engineChoice}: which move develops a piece?`;
+  }
+  if (evidence.includes("promotes your pawn")) {
+    return `Compare ${options.played} with ${options.engineChoice}: which move promotes the pawn?`;
+  }
+  if (evidence.includes("brings the rook") || evidence.includes("castle")) {
+    return `Compare ${options.played} with ${options.engineChoice}: which move castles?`;
+  }
+  if (evidence.includes("attacks")) {
+    return `Compare ${options.played} with ${options.engineChoice}: which move creates the checked attack?`;
+  }
+  return `Compare ${options.played} with ${options.engineChoice} from the same position.`;
 }
 
 function replayPrompt(played: string, reply: string, reason: KeyReason | null): string {
@@ -312,7 +405,7 @@ function replayPrompt(played: string, reply: string, reason: KeyReason | null): 
   if (!reply) {
     return reason
       ? `Replay ${played} and explain what changed on the board.`
-      : `Replay ${played} and explain why you chose it.`;
+      : `Replay ${played} and compare the position before and after.`;
   }
   return `Replay ${played} and follow ${reply}. What changes on the board?`;
 }

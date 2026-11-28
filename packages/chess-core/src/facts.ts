@@ -13,7 +13,7 @@ import type {
 } from "./types.js";
 import type { AnalyzeOptions } from "./uci-engine.js";
 
-const PIECE_NAMES: Record<PieceSymbol, string> = {
+export const PIECE_NAMES: Record<PieceSymbol, string> = {
   p: "Pawn",
   n: "Knight",
   b: "Bishop",
@@ -248,7 +248,9 @@ export function describeMoveConsequences(
     ? `${played.to[0]}${played.from[1]}`
     : played.to;
   const capturedWasDefended = played.captured
-    ? before.attackers(capturedSquare as Square, opponentOf(mover)).length > 0
+    ? after.attackers(played.to, after.turn()).some((from) =>
+        after.moves({ square: from, verbose: true }).some((move) => move.to === played.to),
+      )
     : false;
   const hangingBefore = findHangingPieces(before, mover);
   const hangingAfter = findHangingPieces(after, mover);

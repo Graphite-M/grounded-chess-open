@@ -33,7 +33,7 @@ export const AI_CACHE_PROMPT_VERSIONS: Readonly<Record<AiCacheFeature, number>> 
   explain_move: 1,
   counterfactual: 2,
   puzzle_hint: 1,
-  in_game_feedback: 3,
+  in_game_feedback: 4,
   deep_review: 1,
   scouting_report: 1,
 };

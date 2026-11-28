@@ -208,7 +208,8 @@ describe("Live Coach rejects a selection that is unavailable for the position", 
     );
     const answer = await coach.explainInGameFeedback(NF3_GOOD);
     expect(answer.inferenceSource).toBe("deterministic_fallback");
-    expect(answer.headline).toBe("Compare the engine's choice");
+    expect(answer.headline).toBe("Understand the key reason");
+    expect(answer.explanation).toContain("Nf3");
     expect(answer.fallbackReason).toContain("Cloud answer rejected: contradicted the checked facts (selected a teaching option not available for this position).");
   });
 });

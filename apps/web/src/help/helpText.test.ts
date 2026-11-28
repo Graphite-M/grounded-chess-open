@@ -150,6 +150,10 @@ describe("Help tips use the values on screen, one plain sentence each", () => {
     expect(sourceHelp({ inferenceSource: "on_device", modelId: null, savedAnswer: null })).toMatch(
       /^On device: written by Gemini Nano on this computer/,
     );
+    expect(sourceHelp({
+      inferenceSource: "in_cloud", modelId: "gemini-test", savedAnswer: null,
+      groundedCheck: { checkedFromFactSelection: true },
+    })).toBe("gemini-test selected what to teach from the facts checked for this move.");
     expect(
       sourceHelp(
         {

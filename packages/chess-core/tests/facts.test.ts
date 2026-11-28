@@ -444,10 +444,18 @@ describe("move consequences", () => {
     const fen = "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4";
     const mate = describeMoveConsequences(fen, "Qxf7#");
     expect(mate.captured).toMatchObject({ name: "pawn", square: "f7", value: 1 });
-    expect(mate.capturedWasDefended).toBe(true);
+    expect(mate.capturedWasDefended).toBe(false);
     expect(mate.materialDelta).toBe(1);
     expect(mate.givesCheck).toBe(true);
     expect(mate.givesMate).toBe(true);
+  });
+
+  it("only calls a capture defended when a recapture is legal", () => {
+    // Bd2 cannot recapture on e3 while Bc3 pins it to Ke1.
+    const pinned = "7k/8/8/8/3p4/P1b1Q3/3B4/4K3 b - - 0 1";
+    expect(describeMoveConsequences(pinned, "dxe3").capturedWasDefended).toBe(false);
+    const unpinned = pinned.replace("P1b1Q3", "P3Q3");
+    expect(describeMoveConsequences(unpinned, "dxe3").capturedWasDefended).toBe(true);
   });
 
   it("finds a knight fork of king and rook", () => {

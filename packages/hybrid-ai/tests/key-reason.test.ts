@@ -85,7 +85,7 @@ describe("The key reason is computed from the checked facts", () => {
   it("finds a mate the move allows, a forced mate, a missed mate and a missed piece", () => {
     expect(findKeyReason(FOOLS_MATE)).toMatchObject({
       kind: "allows_mate",
-      statement: "After g4, Black has Qh4#, which is checkmate.",
+      statement: "After g4, Black has Qh4#, which is checkmate. The queen on h4 checks the king on e1 along the diagonal. White cannot block the check, take the queen or move the king to safety.",
     });
     const forced = findKeyReason({
       ...FOOLS_MATE,

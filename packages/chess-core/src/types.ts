@@ -237,7 +237,7 @@ export interface MoveConsequences {
   from: string;
   to: string;
   captured: PieceOnSquare | null;
-  /** The captured piece was protected before the capture, so it can be recaptured. */
+  /** The other side has a legal immediate recapture on the capturing piece’s landing square. */
   capturedWasDefended: boolean;
   /** Name of the new piece when the move promotes a pawn. */
   promotion: string | null;

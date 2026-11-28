@@ -1,6 +1,7 @@
 import {
   describeMoveConsequences,
   hasDefenceToImmediateMate,
+  positionFromText,
   squareAttackers,
   type MoveConsequences,
   type PieceOnSquare,
@@ -282,6 +283,20 @@ export function findKeyReason(input: KeyReasonInput): KeyReason {
   };
 }
 
+function describeMatingReply(played: string, reply: MoveConsequences): string {
+  const opponent = colorName(reply.color);
+  const fact = `After ${played}, ${opponent} has ${reply.san}, which is checkmate.`;
+  const board = positionFromText(reply.fenAfter);
+  const king = board.findPiece({ type: "k", color: board.turn() })[0];
+  const checker = board.attackers(king, reply.color);
+  if (checker.length !== 1 || checker[0] !== reply.to || !["b", "r", "q"].includes(reply.piece)) return fact;
+  const fileDistance = Math.abs(king.charCodeAt(0) - reply.to.charCodeAt(0));
+  const rankDistance = Math.abs(Number(king[1]) - Number(reply.to[1]));
+  if (Math.max(fileDistance, rankDistance) < 2) return fact;
+  const line = fileDistance === 0 ? "file" : rankDistance === 0 ? "rank" : "diagonal";
+  return `${fact} The ${reply.pieceName} on ${reply.to} checks the king on ${king} along the ${line}. ${colorName(board.turn())} cannot block the check, take the ${reply.pieceName} or move the king to safety.`;
+}
+
 function computeKeyReason(input: KeyReasonInput): KeyReason {
   const mover = sideToMoveOf(input.fenBefore);
   const opponent = colorName(otherColor(mover));
@@ -314,7 +329,7 @@ function computeKeyReason(input: KeyReasonInput): KeyReason {
     return {
       kind: "allows_mate",
       headline: `${p} allows checkmate`,
-      statement: `After ${p}, ${opponent} has ${reply.san}, which is checkmate.`,
+      statement: describeMatingReply(p, reply),
       mustMention: [MATE_WORDS],
       subject: `${reply.san} is checkmate`,
       involvesMate: true,

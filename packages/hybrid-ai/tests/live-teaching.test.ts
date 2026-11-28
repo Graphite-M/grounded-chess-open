@@ -39,7 +39,7 @@ describe("The Live Coach shows only a model-selected, fact-built teaching cue", 
 
     expect(replay.headline).toBe("Understand the key reason");
     expect(replay.explanation).toContain("your rook on h1 is unprotected");
-    expect(replay.explanation).toContain("try Rg1, then compare the result");
+    expect(replay.explanation).toContain("try Rg1, then check the board change described above");
     const trace = renderLiveTeachingSelection(
       { focus: "key_reason", approach: "trace" },
       HANGING_ROOK,
@@ -47,7 +47,7 @@ describe("The Live Coach shows only a model-selected, fact-built teaching cue", 
     expect(trace.explanation).toContain("Trace Bxh1 and count what each side keeps.");
     expect(reflection.headline).toBe("Read the opponent's reply");
     expect(reflection.explanation.match(/Bxh1/g)).toHaveLength(1);
-    expect(reflection.explanation).toContain("What changed on the board after Bh6?");
+    expect(reflection.explanation).toContain("Is your rook on h1 protected?");
     expect(reflection.explanation).not.toBe(replay.explanation);
   });
 
@@ -160,7 +160,9 @@ describe("The Live Coach shows only a model-selected, fact-built teaching cue", 
       { focus: "engine_choice", approach: "replay" },
       input,
     );
-    expect(shown.explanation).toContain("Replay Rg1 and explain why you chose it.");
+    expect(shown.explanation).toContain("Rg1 moves your rook to g1");
+    expect(shown.explanation).toContain("attacks Black's bishop on g2");
+    expect(shown.explanation).toContain("Replay Rg1 and compare the position before and after.");
     expect(shown.explanation).not.toContain("checked reason");
   });
 

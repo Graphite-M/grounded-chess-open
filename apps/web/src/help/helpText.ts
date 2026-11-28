@@ -10,6 +10,7 @@ import {
   formatSavedAnswerDate,
   type AnswerCheckLabel,
   type AnswerSourceView,
+  type GroundedCheckResult,
 } from "@grounded-chess/hybrid-ai";
 
 /*
@@ -197,12 +198,22 @@ export function checkLabelHelp(label: AnswerCheckLabel): string {
 }
 
 /** What a source label means, with the real model and date. */
-export function sourceHelp(answer: AnswerSourceView, now: number = Date.now()): string {
+export function sourceHelp(
+  answer: AnswerSourceView & { groundedCheck?: Pick<GroundedCheckResult, "checkedFromFactSelection"> },
+  now: number = Date.now(),
+): string {
   if (answer.inferenceSource === "deterministic_fallback") {
     return "Offline coach (no AI): written by the app's own rules from the engine's checked facts; no AI model was used.";
   }
   const model =
     answer.inferenceSource === "on_device" ? "Gemini Nano on this device" : (answer.modelId ?? "a cloud Gemini model");
+  if (answer.groundedCheck?.checkedFromFactSelection) {
+    if (answer.savedAnswer) {
+      const date = formatSavedAnswerDate(answer.savedAnswer.savedAt, now);
+      return `This lesson uses the focus that ${model} selected for this position on ${date}.`;
+    }
+    return `${model} selected what to teach from the facts checked for this move.`;
+  }
   if (answer.savedAnswer) {
     const date = formatSavedAnswerDate(answer.savedAnswer.savedAt, now);
     return `Saved answer: ${model} wrote and passed the check for this same request on ${date}; it is shown because no model answered now.`;

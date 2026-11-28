@@ -153,7 +153,7 @@ def main():
     parser.add_argument("scratch", type=Path)
     parser.add_argument("--training-roster", type=Path, help="Optional private overlap audit")
     parser.add_argument("--old-rosters", nargs="+", type=Path, default=[])
-    parser.add_argument("--style-study", choices=("development", "confirmation", "context-confirmation", "colab-confirmation"))
+    parser.add_argument("--style-study", choices=("development", "confirmation", "context-confirmation", "colab-confirmation", "width-confirmation"))
     parser.add_argument("--exclude-accounts", type=Path, help="Private header-eligible January roster")
     parser.add_argument("--roster-only", action="store_true", help="Write only cumulative private account exclusions for the next study")
     parser.add_argument("--exclude-boards-from", nargs="+", type=Path, default=[],
@@ -165,17 +165,17 @@ def main():
             for subset in ("train", "styleRows", "test"):
                 excluded_boards.update(" ".join(r["fen"].split()[:3]) for r in player.get(subset, []))
     global SEED
-    if args.style_study in ("confirmation", "context-confirmation", "colab-confirmation"):
+    if args.style_study in ("confirmation", "context-confirmation", "colab-confirmation", "width-confirmation"):
         if not args.exclude_accounts:
             parser.error("Confirmation requires the development account exclusions")
-        SEED = {"confirmation": "grounded-chess-201604-style-v2/", "context-confirmation": "grounded-chess-201607-context/", "colab-confirmation": "grounded-chess-201610-colab/"}[args.style_study]
+        SEED = {"confirmation": "grounded-chess-201604-style-v2/", "context-confirmation": "grounded-chess-201607-context/", "colab-confirmation": "grounded-chess-201610-colab/", "width-confirmation": "grounded-chess-201611-width/"}[args.style_study]
     args.scratch.mkdir(exist_ok=True, parents=True)
     excluded = set()
     if args.training_roster:
         excluded.update(map(int, json.loads(args.training_roster.read_text())))
     for roster in args.old_rosters:
         excluded.update(int(x["playerHash"]) for x in json.loads(roster.read_text())["players"])
-    month = {"confirmation": b"2016.04.", "context-confirmation": b"2016.07.", "colab-confirmation": b"2016.10."}.get(args.style_study, b"2016.01.")
+    month = {"confirmation": b"2016.04.", "context-confirmation": b"2016.07.", "colab-confirmation": b"2016.10.", "width-confirmation": b"2016.11."}.get(args.style_study, b"2016.01.")
     groups, scanned, retained = collect(args.archive, month)
     eligible = [p for p, (a,b) in groups.items() if len(a) >= 30 and len(b) >= 48]
     if args.style_study == "development":

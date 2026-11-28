@@ -1,5 +1,6 @@
 // node scripts/policy/style-study.mjs fit|score|dev|context cohort.json private-output shard shards
 import fs from "node:fs";
+import { adaptedVector } from "./colab/descriptor.mjs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { loadPolicy } from "../../apps/web/src/policy/model.mjs";
@@ -41,6 +42,8 @@ const model = loadPolicy(
 );
 const [stage, input, root, shard = "0", shards = "1"] = process.argv.slice(2);
 const cohort = JSON.parse(fs.readFileSync(input));
+const adapter =
+  stage === "colab" ? JSON.parse(fs.readFileSync(process.argv[7])) : null;
 const file = (name, i) => path.join(root, name + "-" + i + ".json");
 let lines = [];
 const engine = await LemChessLite.load(
@@ -75,6 +78,10 @@ function score(p, i, scales) {
   const own = readFit(i),
     peer = readFit(i ^ 1);
   const usingContext = stage === "context" || stage === "context-dev";
+  const ownAdjusted =
+    adapter && adaptedVector(own.vector, own.coefficients, adapter);
+  const peerAdjusted =
+    adapter && adaptedVector(peer.vector, peer.coefficients, adapter);
   const ownMemory = usingContext && decodeContext(fitContext(p.styleRows));
   const peerMemory =
     usingContext && decodeContext(fitContext(cohort[i ^ 1].styleRows));
@@ -113,7 +120,7 @@ function score(p, i, scales) {
         model.scores(encoded, model.unknown),
         black,
       );
-      if (usingContext) {
+      if (usingContext || adapter) {
         old = chooseWithStyle(
           options,
           ownScores,
@@ -128,29 +135,47 @@ function score(p, i, scales) {
           black,
           peer.coefficients,
         );
-        for (const scale of scales)
-          picks[scale] = [
-            chooseWithContext(
+        if (adapter) {
+          picks.adapter = [
+            chooseWithStyle(
               options,
-              ownScores,
+              model.scores(encoded, ownAdjusted),
               encoded,
               black,
               own.coefficients,
-              ownMemory,
-              scale,
-              broad,
             ),
-            chooseWithContext(
+            chooseWithStyle(
               options,
-              peerScores,
+              model.scores(encoded, peerAdjusted),
               encoded,
               black,
               peer.coefficients,
-              peerMemory,
-              scale,
-              broad,
             ),
           ];
+        } else
+          for (const scale of scales)
+            picks[scale] = [
+              chooseWithContext(
+                options,
+                ownScores,
+                encoded,
+                black,
+                own.coefficients,
+                ownMemory,
+                scale,
+                broad,
+              ),
+              chooseWithContext(
+                options,
+                peerScores,
+                encoded,
+                black,
+                peer.coefficients,
+                peerMemory,
+                scale,
+                broad,
+              ),
+            ];
       } else
         for (const scale of scales)
           picks[scale] = [
@@ -185,7 +210,7 @@ function score(p, i, scales) {
       oldDisagree: Number(old !== oldPeer),
     };
     for (const [scale, [me, other]] of Object.entries(picks)) {
-      if (usingContext) {
+      if (usingContext || adapter) {
         row["changedOwn" + scale] = Number(me !== old);
         row["gained" + scale] = Number(me === r.uci && old !== r.uci);
         row["lost" + scale] = Number(me !== r.uci && old === r.uci);
@@ -211,6 +236,7 @@ const studyScales = {
   score: [STYLE_SCALE],
   "context-dev": [0.5, 1.5, 3],
   context: [CONTEXT_SCALE],
+  colab: ["adapter"],
 };
 for (
   let pair = Number(shard);

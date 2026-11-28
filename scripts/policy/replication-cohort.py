@@ -111,7 +111,7 @@ def sample(values, limit):
     return [values[((2*i+1)*len(values))//(2*limit)] for i in range(limit)]
 
 
-def profile(earlier, later, rich=False):
+def profile(earlier, later, rich=False, excluded_boards=frozenset()):
     if len(earlier) < 30 or len(later) < 48:
         return None
     fit_games = sorted(earlier, key=lambda g: (g[0], g[1]))[-30:]
@@ -131,7 +131,7 @@ def profile(earlier, later, rich=False):
     test, used_test, test_ids = [], set(), []
     for game in sorted(later, key=lambda g: order("game", g[1])):
         possible = [(key, row) for key, row in positions(game, False) or []
-                    if row is not None and key not in known and key not in used_test]
+                    if row is not None and key not in known and key not in used_test and key not in excluded_boards]
         if not possible:
             continue
         n = int.from_bytes(order("position", game[1])[:8], "big")
@@ -153,22 +153,29 @@ def main():
     parser.add_argument("scratch", type=Path)
     parser.add_argument("--training-roster", type=Path, help="Optional private overlap audit")
     parser.add_argument("--old-rosters", nargs="+", type=Path, default=[])
-    parser.add_argument("--style-study", choices=("development", "confirmation", "context-confirmation"))
+    parser.add_argument("--style-study", choices=("development", "confirmation", "context-confirmation", "colab-confirmation"))
     parser.add_argument("--exclude-accounts", type=Path, help="Private header-eligible January roster")
     parser.add_argument("--roster-only", action="store_true", help="Write only cumulative private account exclusions for the next study")
+    parser.add_argument("--exclude-boards-from", nargs="+", type=Path, default=[],
+                        help="Private prior cohort files whose sampled boards are excluded from testing")
     args = parser.parse_args()
+    excluded_boards = set()
+    for cohort_file in args.exclude_boards_from:
+        for player in json.loads(cohort_file.read_text()):
+            for subset in ("train", "styleRows", "test"):
+                excluded_boards.update(" ".join(r["fen"].split()[:3]) for r in player.get(subset, []))
     global SEED
-    if args.style_study in ("confirmation", "context-confirmation"):
+    if args.style_study in ("confirmation", "context-confirmation", "colab-confirmation"):
         if not args.exclude_accounts:
             parser.error("Confirmation requires the development account exclusions")
-        SEED = "grounded-chess-201607-context/" if args.style_study == "context-confirmation" else "grounded-chess-201604-style-v2/"
+        SEED = {"confirmation": "grounded-chess-201604-style-v2/", "context-confirmation": "grounded-chess-201607-context/", "colab-confirmation": "grounded-chess-201610-colab/"}[args.style_study]
     args.scratch.mkdir(exist_ok=True, parents=True)
     excluded = set()
     if args.training_roster:
         excluded.update(map(int, json.loads(args.training_roster.read_text())))
     for roster in args.old_rosters:
         excluded.update(int(x["playerHash"]) for x in json.loads(roster.read_text())["players"])
-    month = {"confirmation": b"2016.04.", "context-confirmation": b"2016.07."}.get(args.style_study, b"2016.01.")
+    month = {"confirmation": b"2016.04.", "context-confirmation": b"2016.07.", "colab-confirmation": b"2016.10."}.get(args.style_study, b"2016.01.")
     groups, scanned, retained = collect(args.archive, month)
     eligible = [p for p, (a,b) in groups.items() if len(a) >= 30 and len(b) >= 48]
     if args.style_study == "development":
@@ -181,7 +188,7 @@ def main():
         eligible = [p for p in eligible if p not in prior_accounts]
     chosen = []
     for p in sorted(eligible, key=lambda p: order("player", p)):
-        result = profile(*groups[p], rich=bool(args.style_study))
+        result = profile(*groups[p], rich=bool(args.style_study), excluded_boards=excluded_boards)
         if result is not None:
             assert p not in excluded and p % 20 in (1,2) and p % 2000 not in (1,2)
             chosen.append(result)

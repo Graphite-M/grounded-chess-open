@@ -1,0 +1,67 @@
+{
+  "gpu": "Tesla T4",
+  "torch": "2.14.1+cu130",
+  "seed": 20161028,
+  "trainingPlayers": 402,
+  "validationPlayers": 100,
+  "trainingExamples": 19296,
+  "validationExamples": 4800,
+  "validationBaseline": {
+    "objective": 2.3207614994049073,
+    "own": 2243,
+    "peer": 2221
+  },
+  "candidates": [
+    {
+      "epoch": 1,
+      "fraction": 0.5,
+      "objective": 2.2612551617622376,
+      "own": 2299,
+      "peer": 2290
+    },
+    {
+      "epoch": 1,
+      "fraction": 1.0,
+      "objective": 2.228699725866318,
+      "own": 2322,
+      "peer": 2307
+    },
+    {
+      "epoch": 3,
+      "fraction": 0.5,
+      "objective": 2.242620366811752,
+      "own": 2318,
+      "peer": 2309
+    },
+    {
+      "epoch": 3,
+      "fraction": 1.0,
+      "objective": 2.208792181015015,
+      "own": 2337,
+      "peer": 2320
+    },
+    {
+      "epoch": 6,
+      "fraction": 0.5,
+      "objective": 2.2409128904342652,
+      "own": 2322,
+      "peer": 2312
+    },
+    {
+      "epoch": 6,
+      "fraction": 1.0,
+      "objective": 2.2107192039489747,
+      "own": 2337,
+      "peer": 2320
+    }
+  ],
+  "selected": {
+    "epoch": 3,
+    "fraction": 1.0,
+    "objective": 2.208792181015015,
+    "own": 2337,
+    "peer": 2320
+  },
+  "policySHA256": "90ae537d0472ac602908f7371958681749e0f6b0e89901a1976699d56678ea74",
+  "adapterSHA256": "68ab84613fca5413652548c98bea1cac898e2e69500a4983e08376e435b0688b"
+}

@@ -18,6 +18,13 @@
 
 ## Try it in three minutes
 
+**Compare two R9 endgame styles in two clicks.** Open the [live demo](https://grounded-chess-hybrid.web.app/). You can use the two preset profiles without signing in or importing games.
+
+1. In **Play → Match**, select **Compare R9 styles**. **Profile A** moves the white queen from c6 to f6 with check (**Qf6+**).
+2. Select **Profile B**. The board replays White’s first move from the same position. This time the queen goes from c6 to e4 (**Qe4**).
+
+For both moves, R9 shows **Mate in 5 from the start**. After White’s first move, the separate Stockfish label reads **White mates in 4**. You can now defend as Black or select **Back to my game**.
+
 Open the demo and choose **Change / Clone → Clone Player**. You can try all three imports without signing in.
 
 | Import | At the board |
@@ -33,8 +40,6 @@ Open the demo and choose **Change / Clone → Clone Player**. You can try all th
 | ![Match panel showing e5 from the opening book in one of one game](./docs/media/twin-book.webp) | ![Match panel showing Nf6 chosen by R9 after a3, with the Stockfish check shown separately](./docs/media/twin-r9.webp) | ![Live demo. The Twin chose d6 from four R9 candidates using preferences fitted on 21 earlier decisions](./docs/media/twin-middlegame.webp) |
 
 **Try the player’s middlegame style.** With a freshly imported Blair, follow **1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Bxc6 bxc6**, then play **5.d3**. Look for **R9 · Player style** beside the reply. Open the label to see how many moves R9 checked and how many earlier decisions shaped the player’s preferences. [How the revised Twin chooses](./docs/TWIN-STYLE-V2.md)
-
-**Compare two endgame styles.** Choose **Compare R9 styles** on the main board. From the same position, profile A plays **Qf6+** and profile B plays **Qe4**. Both force mate in five. Defend as Black, then return to your own game.
 
 **Try the Gemini coach without signing in.** Open **Hybrid AI**, choose **Cloud**, then return to the board and play a move. Once Stockfish has checked it, choose **Explain my move**. In the position after `1.e4 g6 2.a3 c5`, for example, `3.Nf3` brings the knight off g1 and puts the central squares d4 and e5 within its reach. For weaker moves, the coach can show what the opponent can take or what a better move would accomplish. **Cloud** names the Gemini model that selected the lesson. **Offline coach (no AI)** identifies the rules-based explanation. Open **Hybrid AI → Route log** to check which route served your move. [Four lessons tested on the public demo](./docs/FEATURES.md#live-coach-verification)
 

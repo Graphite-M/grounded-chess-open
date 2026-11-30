@@ -1,37 +1,35 @@
 # LEM Chess Lite R9 · Opponent Twin
 
-A self-contained browser chess app with local R9 search, exact rook-and-queen endgame tables, and move-style profiles. The interface is in Polish.
+A standalone chess app that runs locally in your browser. Play against R9, compare two style profiles in exact rook and queen endings, or fit a personal style profile from one PGN game.
 
-## Downloads
+## Open the demo
 
-- [Download the standalone HTML](index.html?raw=1)
-- For the complete app and engine source, use **Code → Download ZIP** and open `apps/r9/index.html` after extraction. The archive includes the browser source, the ready R9 source and weights in `engines/r9/`, endgame tables and prebuilt WebAssembly runtime.
-- Browse [application source](src/), [the complete R9 engine source and ready weights](../../engines/r9/), [standalone runtime and table files](engine/), [vendored chess.js](vendor/chess.mjs?raw=1), [the Apache-2.0 license](LICENSE), and [license notices](licenses/). Direct files: [core](src/rdzen.ts?raw=1) · [worker](src/worker.ts?raw=1) · [build script](build.py?raw=1).
+- [Download the standalone HTML file](index.html?raw=1), then open the saved file in your browser.
+- To download the complete source and engine, choose **Code → Download ZIP** on GitHub. After extracting the archive, open `apps/r9/index.html` in a modern browser. The app also works offline.
+- The self-contained HTML includes the chessboard, search worker, endgame tables, and WebAssembly engine.
 
-The HTML contains the board, worker, tables and WebAssembly engine. Save it and open it in a modern browser; it also works offline.
+## Compare the profiles
 
-## Try it
+Choose **Two styles, the same mate distance**, then select **Find R9 move**. Profile A plays **Qf6+** and Profile B plays **Qe4**. Both force checkmate in five moves against best defense. Play a legal reply to explore the line. Choose **Play a full game from the start** to return to the standard opening position and play against R9.
 
-Choose the first position and select **Oblicz ruch R9**. Profile A plays **Qf6+**; profile B plays **Qe4**. Both force mate in five against best defence. Choose a legal reply to follow the line. **Pełna partia od początku** returns to the starting position, where you can play a complete game against R9. The PGN import fits a profile locally from one game using moves played with at most eight pieces on the board.
+In **Opponent Twin**, choose Profile A, Profile B, or **No style profile**. To fit a personal profile on your device, open **Profile from my game**, paste one PGN game, choose the player’s color, and select **Fit profile on this device**. The fitted profile ranks only moves that preserve the shortest proven mate.
 
-## Optional local referee
+## Optional Stockfish referee
 
-The referee is not needed to play. With Python 3 and Stockfish 19 installed, run `python3 sedzia.py` and open the loopback address it prints. Ask R9 to choose its move, then select **Sprawdź ruch Stockfishem 19** to run the separate check. Set `R9_STOCKFISH` to use a specific executable. On macOS, `Sedzia-Stockfish.command` starts the same service. Press Ctrl+C in that terminal to stop it.
+You do not need the referee to play. If you have Python 3 and Stockfish 19 installed, run `python3 sedzia.py` and open the local address it prints. Ask R9 to find a move, then choose **Check move with Stockfish 19** to compare the expected score after each move. Set `R9_STOCKFISH` to select a specific Stockfish executable. On macOS, `Sedzia-Stockfish.command` starts the same service. Stop it with Ctrl+C in that terminal.
 
-## Source and build
+## Source and rebuild
 
-- `src/` contains the board, worker, endgame lookup, profile selection and local PGN fitting. The complete R9 engine source and ready-to-use evaluation weights are included in [`../../engines/r9/`](../../engines/r9/). `build.py` bundles the browser sources around the prebuilt runtime; it does not rebuild the Rust engine.
-- `engine/r9.wasm` is the prebuilt search runtime used by the offline companion. Its first-party source and weights are provided separately in `../../engines/r9/`.
-- `vendor/chess.mjs` is the bundled chess.js dependency.
-- `engine/generator.cpp` generates the exact rook and queen tables. To regenerate them, compile with `c++ -O3 -std=c++17 engine/generator.cpp -o /tmp/r9-tables`, then run `/tmp/r9-tables engine/tablice.bin`.
-- Rebuild the standalone page with Python 3 and esbuild 0.25.12 on your PATH, or set `ESBUILD` to its executable, then run `python3 build.py`. The checked-in HTML is ready to use.
-- `LICENSE` applies Apache-2.0 to the first-party R9 materials described in [`licenses/NOTICE-LEM-R9`](licenses/NOTICE-LEM-R9). Third-party components retain their separate terms. The complete text of `LICENSE` and every file in `licenses/` is embedded in the standalone HTML.
-- `licenses/` contains the first-party scope notice plus the retained Hobbes and Akimbo (MIT), chess.js (BSD-2-Clause), and Rust crate notices and license texts.
+- `src/` contains the browser app, engine worker, exact endgame lookup, profile selection, and local PGN fitting.
+- [R9 source and ready-to-use weights](../../engines/r9/) are included separately from the standalone runtime.
+- `engine/r9.wasm` is the compiled search runtime used by the standalone companion.
+- `engine/generator.cpp` generates the exact rook and queen endgame tables. To regenerate them, run `c++ -O3 -std=c++17 engine/generator.cpp -o /tmp/r9-tables`, then `/tmp/r9-tables engine/tablice.bin`.
+- Rebuild the standalone page with Python 3 and esbuild 0.25.12 on your PATH, or set `ESBUILD` to its executable. Run `python3 build.py`. The checked-in HTML is ready to open.
+- `vendor/chess.mjs` contains the bundled chess.js dependency.
+- [License](LICENSE) applies Apache-2.0 to the first-party R9 materials listed in [the R9 notice](licenses/NOTICE-LEM-R9). Third-party components retain their own licenses, recorded in `licenses/`. The standalone page embeds these license notices. Keep them when redistributing it.
 
 ## Measurements
 
-On 256 sampled supported endings, the original search chose a distance-optimal move in 185 positions; the exact lookup chose one in all 256. Profiles A and B selected different moves on 10 positions, and all 512 profile decisions retained the optimal distance. In a separate sample of 55 moves from nine later human games, both the correct and swapped profile matched 29 moves. This demonstrates style variation at equal theoretical strength; identification of a particular person in these endings remains unconfirmed.
+On a sample of 256 supported endgame positions, the original search found a fastest-mate move in 185. The exact lookup found one in all 256. Profiles A and B chose different moves in 10 positions. All 512 profile decisions preserved the optimal mate distance.
 
-## License and third-party notices
-
-The first-party browser application code and first-party generated R9 artifacts, plus the complete R9 engine source and ready evaluation weights in [`../../engines/r9/`](../../engines/r9/), are licensed under Apache-2.0. See [`LICENSE`](LICENSE) and [`licenses/NOTICE-LEM-R9`](licenses/NOTICE-LEM-R9). Bundled third-party components retain their own terms and notices in `licenses/`; the standalone HTML embeds the complete first-party license and all third-party license files. Keep the applicable notices and license texts when redistributing the companion.
+In a separate sample of 55 moves from nine later human games, both the matching and swapped profiles selected the recorded move 29 times. The result shows that the profiles can vary their choices while preserving proven mate distance. It does not establish that an ending profile identifies a particular player.

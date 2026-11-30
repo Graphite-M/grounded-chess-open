@@ -15,20 +15,20 @@ if(localJudge){
   $('localJudge').hidden=false;
   $('auditMove').onclick=async()=>{
     if(!chosen||checking)return;
-    const measured=board.fen(),m=chosen;checking=true;draw();$('judgeResult').textContent='Stockfish liczy…';
+    const measured=board.fen(),m=chosen;checking=true;draw();$('judgeResult').textContent='Stockfish is analyzing…';
     try{
       const response=await fetch('/api/audyt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fen:measured,move:m})});
       if(!response.ok)throw Error();
       const r=await response.json();if(measured!==board.fen()||m!==chosen)return;
-      $('judgeResult').textContent='Stockfish 19: '+san(r.best)+' · '+r.value[r.best].toLocaleString('pl-PL')+'%. Ruch R9: '+san(m)+' · '+r.value[m].toLocaleString('pl-PL')+'% oczekiwanych punktów. Po 400 000 węzłów na ruch.';
-    }catch{if(measured===board.fen())$('judgeResult').textContent='Lokalny sędzia nie zwrócił oceny.';}
+      $('judgeResult').textContent='Stockfish 19: '+san(r.best)+' · '+r.value[r.best].toLocaleString('en-US')+'%. R9: '+san(m)+' · '+r.value[m].toLocaleString('en-US')+'% expected score. 400,000 nodes per move.';
+    }catch{if(measured===board.fen())$('judgeResult').textContent='The local referee did not return an evaluation.';}
     finally{checking=false;draw();}
   };
 }
 const sample=$('sample');
 if(data.mode==='proof'||data.mode==='twin'){
-  document.title='LEM Chess Lite R9 · Dowód mata';
-  $('normalLabel').textContent='Ruch silnika';$('mirrorLabel').textContent='Odległość do mata';$('nodesLabel').textContent='Sprawdzone ruchy / węzły';
+  document.title='LEM Chess Lite R9 · Checkmate proof';
+  $('normalLabel').textContent='Engine move';$('mirrorLabel').textContent='Distance to mate';$('nodesLabel').textContent='Moves checked / nodes';
 }
 if(data.mode==='twin'){
   document.title='LEM Chess Lite R9 · Opponent Twin';
@@ -38,7 +38,7 @@ if(data.mode==='twin'){
     const p=userProfile($('pgn').value,$('color').value,data.global);
     worker.postMessage('setoption name TwinWeights value '+JSON.stringify(p.weights));
     $('personal').disabled=false;$('profile').value='Personal';$('profile').onchange();
-    $('learned').textContent='Profil gotowy · ruchy z partii: '+p.moves;
+    $('learned').textContent='Profile ready · moves from this game: '+p.moves;
   }catch(e){$('learned').textContent=e.message;}};
 }
 for(const [i,p] of data.positions.entries())sample.add(new Option(p.name,i));
@@ -50,7 +50,7 @@ function draw(){
   if($('auditBox')){
     const record=data.positions.find(row=>row.fen===board.fen()&&row.reference)?.reference;
     $('auditBox').hidden=!record;
-    if(record)$('auditText').textContent='Zapis z testu, po 400 000 węzłów na ruch. '+record.map(r=>san(r.move)+' · '+r.value.toLocaleString('pl-PL')+'% oczekiwanych punktów').join(' / ')+'.';
+    if(record)$('auditText').textContent='Test record, 400,000 nodes per move. '+record.map(r=>san(r.move)+' · '+r.value.toLocaleString('en-US')+'% expected score').join(' / ')+'.';
   }
   if($('auditMove'))$('auditMove').disabled=!chosen||busy||checking;const container=$('board');container.replaceChildren();
   const opts=from?board.moves({square:from,verbose:true}):[];
@@ -60,20 +60,20 @@ function draw(){
     b.setAttribute('aria-label',sq+(p?' '+p.color+p.type:''));b.textContent=p?pieces[p.color][p.type]:'';
     if(rank===1||file===0){const i=document.createElement('i');i.textContent=sq;b.append(i);}
     b.onclick=()=>{if(busy||board.isGameOver())return;const possible=opts.filter(m=>m.to===sq);
-      if(possible.length){let m=possible[0];if(possible.length>1){const pick=prompt('Promocja: q, r, b lub n','q');m=possible.find(x=>x.promotion===pick);if(!m)return;}move(m.lan);return;}
+      if(possible.length){let m=possible[0];if(possible.length>1){const pick=prompt('Promote to: q, r, b, or n','q');m=possible.find(x=>x.promotion===pick);if(!m)return;}move(m.lan);return;}
       from=p?.color===board.turn()&&sq!==from?sq:null;draw();};
     container.append(b);
   }
-  $('state').textContent=board.isGameOver()?(board.isCheckmate()?'Mat':'Remis'):(board.turn()==='w'?'Ruch białych':'Ruch czarnych');
+  $('state').textContent=board.isGameOver()?(board.isCheckmate()?'Checkmate':'Draw'):(board.turn()==='w'?'White to move':'Black to move');
   $('analyse').disabled=!ready||busy||board.isGameOver();$('play').disabled=!chosen||busy;
   $('undo').disabled=!board.history().length||busy;sample.disabled=busy;if($('profile'))$('profile').disabled=busy;if($('learn'))$('learn').disabled=busy;$('load').disabled=busy;
 }
-function load(fen){try{const fresh=new Chess(fen);board=fresh;origin=fresh.fen();from=null;resetInfo();worker.postMessage('ucinewgame');draw();}catch{$('notice').textContent='Nieprawidłowa pozycja FEN.';}}
+function load(fen){try{const fresh=new Chess(fen);board=fresh;origin=fresh.fen();from=null;resetInfo();worker.postMessage('ucinewgame');draw();}catch{$('notice').textContent='Invalid FEN position.';}}
 sample.onchange=()=>load(data.positions[Number(sample.value)].fen);
 $('load').onclick=()=>load($('fen').value.trim());
 $('undo').onclick=()=>{board.undo();from=null;resetInfo();draw();};
 $('play').onclick=()=>{if(chosen)move(chosen);};
-$('analyse').onclick=()=>{if(busy)return;busy=true;resetInfo();draw();$('best').textContent='R9 liczy…';
+$('analyse').onclick=()=>{if(busy)return;busy=true;resetInfo();draw();$('best').textContent='R9 is searching…';
   const moves=board.history({verbose:true}).map(m=>m.lan);
   started=performance.now();worker.postMessage('position fen '+origin+(moves.length?' moves '+moves.join(' '):''));worker.postMessage('go movetime 100');};
 worker.onmessage=({data:line})=>{
@@ -83,19 +83,19 @@ worker.onmessage=({data:line})=>{
   else if(line.startsWith('info depth '))info=line;
   else if(line.startsWith('bestmove ')){
     const t=performance.now()-started;busy=false;chosen=line.split(' ')[1];if(!board.moves({verbose:true}).some(m=>m.lan===chosen))chosen=null;
-    $('best').textContent=chosen?'R9 gra '+san(chosen):'Brak ruchu';$('normal').textContent=san(event?.first??chosen);
-    $('mirror').textContent=event?.secondSearched?san(event.second):'—';$('nodes').textContent=Number(info?.match(/ nodes (\d+)/)?.[1]??0).toLocaleString('pl-PL');
-    $('ms').textContent=t.toFixed(1)+' ms';$('notice').textContent=event?.secondSearched?(event.first!==event.second?'Oba przeszukania wskazały różne ruchy.':'Oba przeszukania wskazały ten sam ruch.'):'Pełny budżet na analizę podstawową.';
+    $('best').textContent=chosen?'R9 plays '+san(chosen):'No move available';$('normal').textContent=san(event?.first??chosen);
+    $('mirror').textContent=event?.secondSearched?san(event.second):'—';$('nodes').textContent=Number(info?.match(/ nodes (\d+)/)?.[1]??0).toLocaleString('en-US');
+    $('ms').textContent=t.toFixed(1)+' ms';$('notice').textContent=event?.secondSearched?(event.first!==event.second?'The two searches chose different moves.':'The two searches chose the same move.'):'Full time budget used for the main search.';
     if(data.mode==='proof'||data.mode==='twin'){
-      $('notice').textContent='Ruch wybrany przez sieć i przeszukiwanie R9.';
+      $('notice').textContent='Move selected by the style profile and R9 search.';
       if(proof){
-        $('mirror').textContent=proof.plies===null?'—':proof.plies+' półr.';
-        if(proof.profiles)$('styles').textContent='Profil A · '+san(proof.profiles.A)+'　 Profil B · '+san(proof.profiles.B);
-        const side=proof.strong==='w'?'Białe':'Czarne';
-        $('best').textContent=proof.plies===null?'Teoretyczny remis':side+' matują w '+Math.ceil(proof.plies/2);
-        $('notice').textContent='Wybierz dowolny legalny ruch, aby sprawdzić dalszy ciąg.';
+        $('mirror').textContent=proof.plies===null?'—':proof.plies+' plies';
+        if(proof.profiles)$('styles').textContent='Profile A · '+san(proof.profiles.A)+'　 Profile B · '+san(proof.profiles.B);
+        const side=proof.strong==='w'?'White':'Black';
+        $('best').textContent=proof.plies===null?'Theoretical draw':side+' mates in '+Math.ceil(proof.plies/2);
+        $('notice').textContent='Choose any legal move to explore the line.';
         for(const branch of proof.choices){
-          const btn=document.createElement('button');btn.textContent=branch.san+' · '+(branch.plies===null?'remis':branch.plies===0?'mat':branch.plies+' półr.');
+          const btn=document.createElement('button');btn.textContent=branch.san+' · '+(branch.plies===null?'draw':branch.plies===0?'mate':branch.plies+' plies');
           btn.onclick=()=>{move(branch.move);if(!board.isGameOver())$('analyse').click();};$('branches').append(btn);
         }
       }
@@ -103,5 +103,5 @@ worker.onmessage=({data:line})=>{
     draw();
   }else if(line.includes('failed to load')){$('notice').textContent=line;}
 };
-worker.onerror=()=>{$('notice').textContent='Przeglądarka nie uruchomiła lokalnego silnika.';busy=false;ready=false;draw();};
+worker.onerror=()=>{$('notice').textContent='Your browser could not start the local engine.';busy=false;ready=false;draw();};
 load(data.positions[0].fen);worker.postMessage('setoption name Hash value 16');worker.postMessage('isready');

@@ -20,21 +20,31 @@ Without Firebase configuration, the app starts in demo mode and provides the bui
 
 - JDK 21 (bytecode target Java 17)
 - Android SDK Platform 36 (`compileSdk = 36`, `targetSdk = 36`, `minSdk = 26`)
-- Gradle 9.6.1+ (AGP `9.5.2` with built-in Kotlin support; Compose Compiler plugin `2.3.21`)
+- Gradle 9.6.1, pinned by the checked-in Gradle Wrapper (AGP `9.5.2`, Compose Compiler plugin `2.3.21`)
 
-## Build without secrets
+## Build from a fresh checkout
 
-The project compiles cleanly without `google-services.json` and runs in demo and offline mode until Firebase credentials are supplied:
+Install JDK 21 and Android SDK Platform 36. Set `JAVA_HOME` to the JDK and `ANDROID_HOME` to the Android SDK, then run the wrapper from any fresh checkout:
 
 ```bash
 cd apps/android
-export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
-export ANDROID_HOME=/opt/homebrew/share/android-commandlinetools
-gradle :app:assembleDebug   # no Gradle wrapper is included
+./gradlew --version
+./gradlew :app:assembleDebug
 ```
+
+On Windows, run `gradlew.bat :app:assembleDebug`. The wrapper downloads the pinned Gradle 9.6.1 distribution and verifies its published SHA-256 before use. The build compiles in demo mode without Firebase files or credentials. Firebase sync and model requests remain unavailable until you configure your own Firebase project. The app provides its built-in drills and offline coach in demo mode.
 
 Output APK:
 `apps/android/app/build/outputs/apk/debug/app-debug.apk`
+
+With an Android emulator or device connected over ADB, install and launch the demo build:
+
+```bash
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb shell am start -n dev.groundedchess.app/.MainActivity
+```
+
+On November 30, 2026, the public source built with JDK 21 and started on an Android 16 emulator (API 36) without Firebase configuration. Its opening screen showed the **Back-Rank Mate** drill and the **Demo Mode** badge. [Screenshot from the emulator](../../docs/media/android-16-starter-drill.png)
 
 ## Enabling Firebase and sync
 

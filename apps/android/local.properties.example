@@ -1,7 +1,8 @@
-# Copy to local.properties (gitignored) to configure local Android SDK and optional Firebase credentials.
+# Copy to local.properties (gitignored) for optional Firebase credentials.
 # Alternatively, place google-services.json directly in apps/android/app/google-services.json.
 
-sdk.dir=/opt/homebrew/share/android-commandlinetools
+# The Android SDK is discovered from ANDROID_HOME or ANDROID_SDK_ROOT.
+# If needed, set sdk.dir=/path/to/android-sdk for your machine.
 
 # Optional Firebase project credentials for live Cloud Fallback + Firestore Sync + Remote Config.
 # Leave empty to run in local Demo/Offline mode (still builds and runs cleanly).

@@ -1,5 +1,5 @@
 Grounded Chess · Google Chrome 158.0.8127.37 · Anonymous Session
-Publiczne demo · 28.11.2026
+Public demo · 2026-11-28 · https://grounded-chess-hybrid.web.app/
 
 TELEMETRY
 ON-DEVICE

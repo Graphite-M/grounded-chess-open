@@ -30,6 +30,8 @@ Move grades, engine scores, opening-book counts, strength labels, and answer-sou
 
 ## Live Coach verification
 
+The [November 30 incognito test](./data/jury-smoke-2026-11-30.md) follows a signed-out player from a Lichess import through an opening-book reply, a local R9 move and a cloud Gemini lesson. It also records the two preset endgame moves and the return to the imported game.
+
 On November 28, 2026, we opened the [public demo](https://grounded-chess-hybrid.web.app/) in a fresh Chrome Stable 158 incognito window, without signing in. We cloned Black from two short test games using PGN import, chose **Cloud**, and requested each explanation with **Explain my move**. The route log recorded four fresh calls to `gemini-3.5-flash-lite`. All four passed the app's fact-selection check.
 
 | Position and move | Stockfish grade | What the lesson showed |

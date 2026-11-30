@@ -81,7 +81,7 @@ export function TopNav() {
             Grounded Chess
           </span>
           <a
-            href="https://github.com/Graphite-M/grounded-chess"
+            href="https://github.com/Graphite-M/grounded-chess-open"
             target="_blank"
             rel="noopener noreferrer"
             className="text-[12px] text-[var(--ink-2)] underline underline-offset-2 hover:text-[var(--ink)]"

@@ -5,7 +5,7 @@
 - Node.js 24 or 26
 - pnpm 10.22.0 (`corepack enable`)
 - Desktop Chrome for the web app and extension
-- Optional Android build: JDK 21, Android SDK Platform 36, and Gradle 9.6 or later
+- The [Android companion](../apps/android/README.md) builds with JDK 21, Android SDK Platform 36 and the included Gradle wrapper.
 
 ## Run locally
 
@@ -25,7 +25,7 @@ To build Android, configure a JDK and Android SDK, then run `gradle :app:assembl
 
 The tracked `.env.example` and `.env.production.example` files contain empty fields only. Use `.env.development.local` for local browser development and `.env.production.local` for production builds; both are git-ignored. Supply configuration for a Firebase project you own. This checkout has no `.firebaserc` project alias; every Firebase deploy command must specify your project with `--project YOUR_FIREBASE_PROJECT_ID`, or you can create a local alias with the Firebase CLI.
 
-Enable AI Logic, Authentication, Firestore, Remote Config, and App Check in your Firebase project. For local browser development, use a separate Firebase web app and reCAPTCHA key restricted to `localhost`; configure an Enterprise or v3 site key to use the real provider. When Firebase is configured without a site key, the SDK's debug provider is used; setting `VITE_FIREBASE_APPCHECK_DEBUG_TOKEN` explicitly opts into that provider, or supplies a registered debug token. A production web build rejects any non-empty `VITE_FIREBASE_APPCHECK_DEBUG_TOKEN`; configure a reCAPTCHA site key for the production domain instead. Android release builds use Play Integrity. The extension accepts a registered debug token only through its options page.
+Enable AI Logic, Authentication (including the Anonymous sign-in provider), Firestore, Remote Config, and App Check in your Firebase project. For local browser development, use a separate Firebase web app and reCAPTCHA key restricted to `localhost`; configure an Enterprise or v3 site key to use the real provider. When Firebase is configured without a site key, the SDK's debug provider is used; setting `VITE_FIREBASE_APPCHECK_DEBUG_TOKEN` explicitly opts into that provider, or supplies a registered debug token. A production web build rejects any non-empty `VITE_FIREBASE_APPCHECK_DEBUG_TOKEN`; configure a reCAPTCHA site key for the production domain instead. Android release builds use Play Integrity. The extension accepts a registered debug token only through its options page.
 
 `remoteconfig.template.json` is a template for Grounded Chess parameters. When configuring a Firebase project that already serves other applications, merge these parameters with its existing Remote Config template before deployment; do not replace other applications' settings with this file.
 
@@ -44,7 +44,7 @@ npx firebase-tools deploy --only hosting --project YOUR_FIREBASE_PROJECT_ID
 
 Firebase deployment is not part of install, test, typecheck, or build commands.
 
-To check cloud coaching after deployment, use a fresh, signed-out Chrome profile. Choose **Hybrid AI → Cloud**, play a move, then select **Explain my move**. A fresh cloud answer shows its model in the Coach card and under **Hybrid AI → Route log**. The drawer’s **Passed check** measures whether the answer passed the chess checks. When Firebase declines browser verification, the route log gives the reason available to the app. **Ask again** makes a new attempt through the Firebase SDK, which manages its own retry interval. [Firebase App Check for AI Logic](https://firebase.google.com/docs/ai-logic/app-check)
+To check cloud coaching after deployment, use a fresh Chrome profile without Google sign-in. The hosted app starts an anonymous Firebase session. Choose **Hybrid AI → Cloud**, play a move, then select **Explain my move**. A fresh cloud answer shows its model in the Coach card and under **Hybrid AI → Route log**. The drawer’s **Passed check** measures whether the answer passed the chess checks. When Firebase declines browser verification, the route log gives the reason available to the app. **Ask again** makes a new attempt through the Firebase SDK, which manages its own retry interval. [Firebase App Check for AI Logic](https://firebase.google.com/docs/ai-logic/app-check)
 
 ## Shared demo answers
 

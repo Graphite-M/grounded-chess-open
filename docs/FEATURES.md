@@ -6,7 +6,7 @@
 
 **Scout Opponent** summarizes openings and playing tendencies from the selected opponent's imported games or preset profile. Its answer shows whether it came from an on-device model, a cloud model, a saved answer, or the offline coach.
 
-**Live Coach** explains a move using the pieces and squares on the board. Stockfish assesses the move and checks the line. Gemini selects a teaching focus and exercise from those facts. You can take back a weak move and try the alternative.
+**Live Coach** explains a move using the pieces and squares on the board. Stockfish assesses the move and checks the line. Gemini returns a teaching focus and approach. The app checks both selections and builds the text from the position facts. You can take back a weak move and try the alternative.
 
 **Free Board** provides an analysis board with candidate moves, an expected sequence, and a comparison between moves.
 
@@ -30,9 +30,9 @@ Move grades, engine scores, opening-book counts, strength labels, and answer-sou
 
 ## Live Coach verification
 
-The [November 30 incognito test](./data/jury-smoke-2026-11-30.md) follows a signed-out player from a Lichess import through an opening-book reply, a local R9 move and a cloud Gemini lesson. It also records the two preset endgame moves and the return to the imported game.
+The [November 30 incognito test](./data/jury-smoke-2026-11-30.md) follows a player in an anonymous Firebase session from a Lichess import through an opening-book reply, a local R9 move and a cloud Gemini lesson. It also records the two preset endgame moves and the return to the imported game.
 
-On November 28, 2026, we opened the [public demo](https://grounded-chess-hybrid.web.app/) in a fresh Chrome Stable 158 incognito window, without signing in. We cloned Black from two short test games using PGN import, chose **Cloud**, and requested each explanation with **Explain my move**. The route log recorded four fresh calls to `gemini-3.5-flash-lite`. All four passed the app's fact-selection check.
+On November 28, 2026, we opened the [public demo](https://grounded-chess-hybrid.web.app/) in a fresh Chrome Stable 158 incognito window, without Google sign-in. We cloned Black from two short test games using PGN import, chose **Cloud**, and requested each explanation with **Explain my move**. The route log recorded four fresh calls to `gemini-3.5-flash-lite`. All four passed the app's fact-selection check.
 
 | Position and move | Stockfish grade | What the lesson showed |
 | --- | --- | --- |
@@ -47,7 +47,7 @@ The [position tests](../packages/hybrid-ai/tests/beginner-lessons.test.ts) also 
 
 ## Gemini Nano offline
 
-On November 28, 2026, Gemini Nano served four fresh lessons on the public demo. We used two signed-out Chrome profiles on the same Mac with the model already installed. Both route logs started empty. We enabled **On-device only** and **Simulate offline**, then disconnected the test page from the network before each explanation. All four lessons passed the app’s check on the selected teaching options.
+On November 28, 2026, the public demo displayed four fresh lessons using Gemini Nano’s focus and approach selections. We used two Chrome profiles without Google sign-in on the same Mac with the model already installed. Both route logs started empty. We enabled **On-device only** and **Simulate offline**, then disconnected the test page from the network before each explanation. All four lessons passed the app’s check on the selected teaching options.
 
 | Browser | After `3.Nf3` | After `2.g4` | On-device / cloud calls | Route log |
 | --- | ---: | ---: | ---: | --- |

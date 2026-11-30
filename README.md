@@ -18,14 +18,14 @@
 
 ## Try it in three minutes
 
-**Compare two R9 endgame styles in two clicks.** Open the [live demo](https://grounded-chess-hybrid.web.app/). You can use the two preset profiles without signing in or importing games.
+**Compare two R9 endgame styles in two clicks.** Open the [live demo](https://grounded-chess-hybrid.web.app/). Both presets are ready to play without importing games. On a first visit, Firebase starts an anonymous session automatically.
 
 1. In **Play → Match**, select **Compare R9 styles**. **Profile A** moves the white queen from c6 to f6 with check (**Qf6+**).
 2. Select **Profile B**. The board replays White’s first move from the same position. This time the queen goes from c6 to e4 (**Qe4**).
 
 For both moves, R9 shows **Mate in 5 from the start**. After White’s first move, the separate Stockfish label reads **White mates in 4**. You can now defend as Black or select **Back to my game**.
 
-Open the demo and choose **Change / Clone → Clone Player**. You can try all three imports without signing in.
+Open the demo and choose **Change / Clone → Clone Player**. All three imports work without a Google account.
 
 | Import | At the board |
 | --- | --- |
@@ -41,9 +41,9 @@ Open the demo and choose **Change / Clone → Clone Player**. You can try all th
 
 **Try the player’s middlegame style.** With a freshly imported Blair, follow **1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Bxc6 bxc6**, then play **5.d3**. Look for **R9 · Player style** beside the reply. Open the label to see how many moves R9 checked and how many earlier decisions shaped the player’s preferences. [How the revised Twin chooses](./docs/TWIN-STYLE-V2.md)
 
-**Try the Gemini coach without signing in.** Open **Hybrid AI**, choose **Cloud**, then return to the board and play a move. Once Stockfish has checked it, choose **Explain my move**. In the position after `1.e4 g6 2.a3 c5`, for example, `3.Nf3` brings the knight off g1 and puts the central squares d4 and e5 within its reach. For weaker moves, the coach can show what the opponent can take or what a better move would accomplish. **Cloud** names the Gemini model that selected the lesson. **Offline coach (no AI)** identifies the rules-based explanation. Open **Hybrid AI → Route log** to check which route served your move. [Four lessons tested on the public demo](./docs/FEATURES.md#live-coach-verification)
+**Try the Gemini coach without a Google account.** Open **Hybrid AI**, choose **Cloud**, then return to the board and play a move. Once Stockfish has checked it, choose **Explain my move**. In the position after `1.e4 g6 2.a3 c5`, for example, `3.Nf3` brings the knight off g1 and puts the central squares d4 and e5 within its reach. For weaker moves, the coach can show what the opponent can take or what a better move would accomplish. **Cloud** names the Gemini model that selected the teaching focus and approach. The app writes the sentences using the checked position. **Offline coach (no AI)** identifies the rules-based explanation. Open **Hybrid AI → Route log** to check which route served your move. [Four lessons tested on the public demo](./docs/FEATURES.md#live-coach-verification)
 
-**Try the coach offline.** With Gemini Nano available in Chrome, turn on **On-device only** and **Simulate offline** in **Hybrid AI**. Request a lesson and look for **Gemini Nano (on device)** in the route log. Chrome Stable and Dev each explained `3.Nf3` and `2.g4` with zero cloud calls. [Replay the two positions and see the logs](./docs/FEATURES.md#gemini-nano-offline)
+**Try the coach offline.** With Gemini Nano available in Chrome, turn on **On-device only** and **Simulate offline** in **Hybrid AI**. Request a lesson and look for **Gemini Nano (on device)** in the route log. In Chrome Stable and Dev, Nano selected a focus and approach for both `3.Nf3` and `2.g4`. The app displayed the lessons with zero cloud AI calls. [Replay the two positions and see the logs](./docs/FEATURES.md#gemini-nano-offline)
 
 ## How it works
 
@@ -66,7 +66,7 @@ R9 is a first-party Rust engine compiled to WebAssembly. Its search is based on 
 
 ### Stockfish and the coach
 
-A separate Stockfish 19 Lite worker evaluates positions and grades the human player's moves. Its results do not select R9's move or train the Twin. The coach uses checked facts from the board to choose a teaching focus. With Firebase configured, the coach can ask Gemini through Firebase AI Logic. On a compatible Chrome installation it can use Gemini Nano on device. Grounded Chess labels the source. When a model is unavailable, the rules-based offline coach supplies a clearly labeled explanation.
+A separate Stockfish 19 Lite worker evaluates positions and grades the human player's moves. Its results do not select R9's move or train the Twin. For **Explain my move**, Firebase AI Logic asks Gemini for two choices, `{focus, approach}`, from options allowed for the position. The app validates both choices and assembles the sentences from checked board and engine facts. The badge identifies the model that chose the lesson, including Gemini Nano on supported devices. When a model is unavailable, the rules-based offline coach supplies a clearly labeled explanation.
 
 ### Play, review, train
 
@@ -90,7 +90,7 @@ Across **24,096 unseen middlegames from 502 different players**, the deployed Tw
 | **Opening rehearsal** | For 48 Lichess players, each personal book was fitted on 32 earlier blitz games and scored on that player's next 16 games (768 later games total). On positions where both books made a prediction, the personal book matched **798 of 919** choices; the pooled book matched **400 of 919**. Mean paired gain by player was **42.4 percentage points** (95% player-bootstrap interval **34.8–50.1**). | The selected positions covered 10.33% of later opening moves. The evaluation used the CC0 Lichess open game database; individual game records are not included here. |
 | **On-device coaching** | An earlier web build received **24 of 24** passing model responses, with **2.44 s** median latency after an **11.28 s** warm-up. | Chrome 158 on one Mac, 26 November 2026. This tested the Firebase AI Logic on-device route on that machine. It did not test cloud latency or learning outcomes. |
 
-The included PGNs and interactive sample games are fictional. The opening-rehearsal result comes from a separate evaluation on CC0 Lichess open database games. Individual game records are not included in this repository.
+The three [example PGN files](./examples/) use fictional player names for import and coaching exercises. Review includes the historical 1858 Opera Game, and the [historical Twin packs](./packages/chess-core/src/opponent-twin.ts) include games played by Paul Morphy and José Raúl Capablanca. The opening-rehearsal and middlegame studies used separate Lichess data. Their public reports contain aggregate results.
 
 ## Run locally
 
@@ -119,6 +119,8 @@ pnpm build:ext
 
 You can also open the standalone R9 demo directly. Download the repository ZIP, extract it, then open [apps/r9/index.html](./apps/r9/index.html). Its board, engine and endgame tables work without installation. Use the main web demo for the Colab-based middlegame Twin.
 
+For the native Android companion, follow the [Android build and emulator instructions](./apps/android/README.md).
+
 ### Firebase and Gemini
 
 The public hosted app reads its Firebase client configuration from the same-origin Firebase Hosting endpoint. Firebase browser configuration identifies a project. It is delivered to the browser at runtime and does not contain an administrative credential. App Check is enabled for the hosted app. Cloud coaching and sync require the deployed Firebase project to allow the relevant services. A test may instead choose on-device Gemini Nano or the deterministic offline coach.
@@ -127,12 +129,15 @@ For your own deployment, configure Firebase and App Check using the [development
 
 ## Privacy and security
 
-- The release contains no real `.env` file, Firebase project alias, App Check debug token, player dataset, or service credential. `.env.example` documents local configuration.
-- The two included PGNs use fictional names and games.
-- Cloud scouting sends the selected display name, game count, rating or strength level, style figures, and up to four opening summaries. The request uses those structured facts, not the imported PGNs.
-- Firebase sync stores a signed-in player's data under their own user record. Firestore rules restrict each record to that account. Shared demo answers are publicly readable and writes remain closed without a separately configured seeding account.
-- The public Firebase web API key and reCAPTCHA site key are browser identifiers, not administrator credentials. Firebase documents that web API keys can be included in client apps. Apply API restrictions and App Check to the Firebase project. Never publish a Gemini Developer API key or service account credential.
+On the hosted demo, Firebase restores an existing session or automatically signs a new visitor in anonymously. Google sign-in is optional. When Firebase authentication is unavailable, the app uses local storage.
+
+- **What syncs.** Firestore stores saved game records (including the PGN), opponent profiles with a shortened opening book, training exercises, AI call counts and cached answers under `users/{uid}`. The full opening book stays in this browser. The published rules restrict these records to the matching user ID. [Firestore rules](./firestore.rules)
+- **On-device only** controls AI inference. Firestore sync operates independently.
 - The hosted app requests public Chess.com games from Chess.com. For Lichess, the selected username and public game records pass through the [Grounded Chess import service](./services/lichess-import/README.md) on Vercel. The function adds the application’s name to the request and returns the records to the browser. Pasted PGNs are parsed in the browser.
+- Cloud scouting sends the selected display name, game count, rating or strength level, style figures, and up to four opening summaries. The request uses those structured facts, not the imported PGNs.
+- Shared preset answers use a separate, publicly readable collection. The published rules reserve writes for a configured seeding account.
+- The release contains no real `.env` file, Firebase project alias, App Check debug token, bulk Lichess study archive, or service credential. `.env.example` documents local configuration.
+- The public Firebase web API key and reCAPTCHA site key are browser identifiers, not administrator credentials. Firebase documents that web API keys can be included in client apps. Apply API restrictions and App Check to the Firebase project. Never publish a Gemini Developer API key or service account credential.
 
 ## Licenses
 
